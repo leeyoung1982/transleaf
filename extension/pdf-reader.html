@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="pdf-reader.css" />
+  <title>Transleaf PDF · 双语阅读</title>
+</head>
+<body>
+  <header class="pdf-header">
+    <div class="pdf-brand"><img class="pdf-logo" src="icons/icon48.png" alt="" /><b>Transleaf PDF</b><span class="pdf-sub">双语阅读</span></div>
+    <div class="pdf-actions">
+      <button class="btn" id="openFileBtn" type="button">打开 PDF</button>
+      <input id="fileInput" type="file" accept="application/pdf,.pdf" hidden />
+      <div class="urlbox">
+        <input id="pdfUrl" type="url" placeholder="粘贴 PDF 链接" />
+        <button class="btn" id="openUrlBtn" type="button">打开</button>
+      </div>
+      <button class="icon-btn" id="settingsBtn" type="button" title="Transleaf 设置">⚙</button>
+    </div>
+  </header>
+
+  <main class="pdf-main">
+    <section class="dropzone" id="dropzone">
+      <div class="drop-inner">
+        <div class="drop-icon">PDF</div>
+        <h1>把 PDF 拖进来</h1>
+        <p>支持文字版 PDF；扫描件可以逐页用 OCR 识别（英文、简体中文）。</p>
+        <div class="drop-actions">
+          <button class="btn primary" id="pickBtn" type="button">选择 PDF 文件</button>
+        </div>
+        <p class="drop-hint">也可以在顶部粘贴 PDF 链接，或从网页拖入。</p>
+      </div>
+    </section>
+
+    <section class="viewer" id="viewer" hidden>
+      <div class="toolbar">
+        <div class="toolgroup">
+          <button class="icon-btn" id="prevBtn" type="button" title="上一页">‹</button>
+          <input id="pageNum" class="page-input" type="number" min="1" value="1" />
+          <span class="page-total">/ <span id="pageCount">–</span></span>
+          <button class="icon-btn" id="nextBtn" type="button" title="下一页">›</button>
+        </div>
+        <div class="toolgroup">
+          <button class="icon-btn" id="zoomOut" type="button" title="缩小">−</button>
+          <span class="zoom-label" id="zoomLabel">100%</span>
+          <button class="icon-btn" id="zoomIn" type="button" title="放大">+</button>
+          <button class="btn small" id="fitBtn" type="button">适应宽度</button>
+        </div>
+        <div class="toolgroup grow">
+          <label class="auto"><input id="autoTranslate" type="checkbox" checked /> 翻页后自动翻译</label>
+          <button class="btn small" id="ocrBtn" type="button">OCR 本页</button>
+          <button class="btn primary small" id="translateBtn" type="button">翻译本页</button>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <div class="canvas-pane" id="canvasPane">
+          <div class="canvas-stack" id="canvasStack">
+            <canvas id="pdfCanvas"></canvas>
+            <div id="textLayer" class="textLayer"></div>
+          </div>
+          <div class="page-loading" id="pageLoading" hidden>渲染中…</div>
+        </div>
+        <aside class="side-pane">
+          <div class="side-head">
+            <span>本页译文</span>
+            <span id="pageMeta" class="side-meta"></span>
+          </div>
+          <div class="blocks" id="blocks"></div>
+          <div class="side-empty" id="sideEmpty">加载页面后自动提取段落。</div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div class="sel-pop" id="selPop" hidden>
+    <button type="button" id="selTranslate"><img class="sel-b" src="icons/icon48.png" alt="" /> 翻译</button>
+  </div>
+  <div class="sel-card" id="selCard" hidden>
+    <div class="sel-head"><span>Transleaf 选译</span><button type="button" id="selClose">×</button></div>
+    <div class="sel-body" id="selBody">翻译中…</div>
+    <div class="sel-foot" id="selFoot"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="vendor/tesseract/tesseract.min.js"></script>
+  <script type="module" src="pdf-reader.js"></script>
+</body>
+</html>

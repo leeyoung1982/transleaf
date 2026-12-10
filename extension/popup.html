@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="stylesheet" href="ui.css" />
+  <title>Transleaf</title>
+</head>
+<body class="popup">
+  <header class="top">
+    <div class="brand"><img class="logo" src="icons/icon48.png" alt="" /> Transleaf</div>
+    <button class="icon-btn" id="optionsBtn" type="button" title="设置" aria-label="设置">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <main class="body">
+    <div class="setup" id="setupCard" hidden>
+      <b>还差一步：连接翻译服务</b>
+      <p>填入你自己的 API Key 后就能翻译，大约 1 分钟。</p>
+      <button class="primary" id="setupBtn" type="button">去设置</button>
+    </div>
+
+    <div id="mainAction">
+      <button class="primary" id="toggleBtn" type="button">
+        <span id="toggleLabel">翻译本页</span>
+      </button>
+      <div class="hint" id="hint"></div>
+    </div>
+
+    <div class="group" id="optionsGroup">
+      <div class="row">
+        <label for="targetLang">译成</label>
+        <select id="targetLang">
+          <option>简体中文</option>
+          <option>繁體中文</option>
+          <option>English</option>
+          <option>日本語</option>
+        </select>
+      </div>
+      <div class="row">
+        <span>显示</span>
+        <div class="seg" id="modeSeg">
+          <button type="button" data-mode="bilingual" class="on">双语对照</button>
+          <button type="button" data-mode="translation">只看译文</button>
+          <button type="button" data-mode="hover">悬停显示</button>
+        </div>
+      </div>
+      <div class="row" id="siteAutoRow" hidden>
+        <div>总是翻译这个网站<small id="siteHost"></small></div>
+        <button class="switch" id="siteAutoToggle" type="button" role="switch" aria-pressed="false" aria-label="总是翻译这个网站"></button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bottom" id="bottomBar">
+    <button class="link" id="pdfBtn" type="button">翻译 PDF 文件 →</button>
+    <button class="provider" id="providerLabel" type="button" aria-haspopup="listbox" aria-expanded="false"></button>
+  </footer>
+
+  <div class="model-menu" id="modelMenu" hidden>
+    <div class="menu-title">翻译服务</div>
+    <div id="modelList"></div>
+    <button class="menu-link" id="modelSettings" type="button">在设置里管理服务…</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

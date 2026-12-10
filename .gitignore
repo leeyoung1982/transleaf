@@ -1,0 +1,13 @@
+.DS_Store
+.chrome-*/
+.tmp-test/
+*.log
+
+qa/prof/
+qa/*.png
+qa/requests.jsonl
+qa/cft.log
+qa/prof-*/
+
+# 内部交接文档，含私有部署信息，不进仓库
+HANDOFF.md
