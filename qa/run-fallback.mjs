@@ -49,7 +49,7 @@ await ev(`(() => {
   window.fetch = (url, opt) => { window.__fetched.push(typeof url === 'string' ? url : url.url); return realFetch(url, opt); };
 })()`);
 
-const src = fs.readFileSync(process.cwd() + '/../extension/background.js', 'utf8');
+const src = ("Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});\n" + fs.readFileSync(process.cwd() + '/../extension/i18n.js', 'utf8') + '\n' + fs.readFileSync(process.cwd() + '/../extension/background.js', 'utf8'));
 await ev(src + '\nwindow.__bg = { runSession, runSelection, getSettings, markLocalUp, markLocalDown };');
 
 const results=[]; const check=(n,ok,d)=>{ results.push({n,ok}); console.log((ok?'PASS ':'FAIL ')+n+(d?'  → '+d:'')); };

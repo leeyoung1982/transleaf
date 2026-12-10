@@ -201,7 +201,7 @@ async function extract(page) {
 }
 
 function settingsTarget(s) {
-  return (s && s.targetLang) || "简体中文";
+  return (s && s.targetLang) || tlDefaultTarget();
 }
 
 function hasCredentials(s) {
@@ -222,7 +222,7 @@ function renderBlocks() {
   el.blocks.innerHTML = "";
   el.sideEmpty.hidden = state.blocks.length > 0;
   if (!state.blocks.length) {
-    el.sideEmpty.textContent = "本页没有可提取的文字。可能是扫描件，点「OCR 本页」识别后再翻译。";
+    el.sideEmpty.textContent = tl("本页没有可提取的文字。可能是扫描件，点「OCR 本页」识别后再翻译。");
     return;
   }
   const cache = state.translations.get(state.page);
@@ -247,8 +247,8 @@ function renderBlocks() {
 
 function updateStats() {
   const st = state.stats.get(state.page);
-  if (!st) { setStatus(state.blocks.length ? `${state.blocks.length} 段` : ""); return; }
-  setStatus(`${state.blocks.length} 段 · ${fmtCost(st.cost)}${st.cached ? " · 缓存" : ""}`);
+  if (!st) { setStatus(state.blocks.length ? tl("{0} 段", state.blocks.length) : ""); return; }
+  setStatus(`${tl("{0} 段", state.blocks.length)} · ${fmtCost(st.cost)}${st.cached ? tl(" · 缓存") : ""}`);
 }
 
 function setTrans(index, text, final) {
@@ -277,18 +277,18 @@ function showError(msg) {
 
 async function translatePage(force = false) {
   if (!state.pdf || state.translating) return;
-  if (!state.blocks.length) { toast("本页没有可翻译的文字"); return; }
+  if (!state.blocks.length) { toast(tl("本页没有可翻译的文字")); return; }
   if (state.translations.has(state.page) && !force) { renderBlocks(); updateStats(); return; }
   if (force) state.translations.delete(state.page);
   const s = await getSettings();
   state.settings = s;
   if (!hasCredentials(s)) {
-    toast("请先在设置里连接翻译服务");
+    toast(tl("请先在设置里连接翻译服务"));
     return;
   }
   state.translating = true;
   el.translateBtn.disabled = true;
-  el.translateBtn.textContent = "翻译中…";
+  el.translateBtn.textContent = tl("翻译中…");
   renderBlocks();
 
   const target = settingsTarget(s);
@@ -299,8 +299,8 @@ async function translatePage(force = false) {
   try {
     port = chrome.runtime.connect({ name: "butea-translate" });
   } catch (_) {
-    state.translating = false; el.translateBtn.disabled = false; el.translateBtn.textContent = "翻译本页";
-    showError("扩展刚更新，请刷新此页后再试");
+    state.translating = false; el.translateBtn.disabled = false; el.translateBtn.textContent = tl("翻译本页");
+    showError(tl("扩展刚更新，请刷新此页后再试"));
     return;
   }
   state.port = port;
@@ -317,7 +317,7 @@ async function translatePage(force = false) {
       state.translating = false;
       state.port = null;
       el.translateBtn.disabled = false;
-      el.translateBtn.textContent = "重新翻译";
+      el.translateBtn.textContent = tl("重新翻译");
       renderBlocks();
       updateStats();
       try { port.disconnect(); } catch (_) {}
@@ -326,8 +326,8 @@ async function translatePage(force = false) {
       state.translating = false;
       state.port = null;
       el.translateBtn.disabled = false;
-      el.translateBtn.textContent = "翻译本页";
-      showError(msg.message || "翻译失败");
+      el.translateBtn.textContent = tl("翻译本页");
+      showError(msg.message || tl("翻译失败"));
       try { port.disconnect(); } catch (_) {}
     }
   });
@@ -336,8 +336,8 @@ async function translatePage(force = false) {
     if (!finished && pageAtStart === state.page) {
       state.translating = false;
       el.translateBtn.disabled = false;
-      el.translateBtn.textContent = "翻译本页";
-      showError("翻译连接中断，请重试");
+      el.translateBtn.textContent = tl("翻译本页");
+      showError(tl("翻译连接中断，请重试"));
     }
   });
 
@@ -352,13 +352,13 @@ function syncOcrButton() {
   }
   const hasText = !!(state.blocks && state.blocks.length);
   el.ocrBtn.disabled = !state.pdf || hasText;
-  el.ocrBtn.textContent = "OCR 本页";
+  el.ocrBtn.textContent = tl("OCR 本页");
 }
 
 async function getOcrWorker() {
   if (state.ocrWorker) return state.ocrWorker;
-  if (!globalThis.Tesseract) throw new Error("OCR 组件未加载");
-  toast("首次 OCR 需要加载识别引擎，请稍候…", 3500);
+  if (!globalThis.Tesseract) throw new Error(tl("OCR 组件未加载"));
+  toast(tl("首次 OCR 需要加载识别引擎，请稍候…"), 3500);
   const worker = await Tesseract.createWorker("eng+chi_sim", 1, {
     workerPath: asset("vendor/tesseract/worker.min.js"),
     corePath: asset("vendor/tesseract/tesseract-core-simd.wasm.js"),
@@ -408,7 +408,7 @@ async function ocrCurrentPage() {
       texts = String(data.text || "").split(/\n{2,}/);
     }
     texts = texts.map((t) => String(t || "").replace(/[ \t]+\n/g, "\n").trim()).filter((t) => t.replace(/\s/g, "").length > 1);
-    if (!texts.length) throw new Error("OCR 没有识别到文字");
+    if (!texts.length) throw new Error(tl("OCR 没有识别到文字"));
     const blocks = texts.map((text) => ({ text, y: 0, top: 0, bottom: 0, ocr: true }));
     state.ocrPages.set(pageNo, blocks);
     if (state.page === pageNo) {
@@ -418,7 +418,7 @@ async function ocrCurrentPage() {
       renderBlocks();
       updateStats();
       if (state.auto) translatePage();
-      toast("OCR 完成，共 " + blocks.length + " 段", 2200);
+      toast(tl("OCR 完成，共 {0} 段", blocks.length), 2200);
     }
   } catch (e) {
     console.error(e);
@@ -428,7 +428,7 @@ async function ocrCurrentPage() {
       try { await state.ocrWorker.terminate(); } catch (_) {}
       state.ocrWorker = null;
     }
-    toast("OCR 失败：" + (e?.message || e), 5000);
+    toast(tl("OCR 失败：") + (e?.message || e), 5000);
   } finally {
     if (state.ocrRunning) {
       state.ocrRunning = false;
@@ -444,7 +444,7 @@ function cancelTranslation() {
   }
   state.translating = false;
   el.translateBtn.disabled = false;
-  el.translateBtn.textContent = "翻译本页";
+  el.translateBtn.textContent = tl("翻译本页");
 }
 
 async function renderPage(num, opts = {}) {
@@ -503,7 +503,7 @@ async function renderPage(num, opts = {}) {
   el.nextBtn.disabled = num >= state.pages;
   el.blocks.innerHTML = "";
   el.sideEmpty.hidden = false;
-  el.sideEmpty.textContent = "正在提取本页文字…";
+  el.sideEmpty.textContent = tl("正在提取本页文字…");
   const extracted = await extract(page);
   if (seq !== state.loadSeq) return;
   state.blocks = (extracted && extracted.length) ? extracted : (state.ocrPages.get(num) || []);
@@ -521,11 +521,11 @@ async function openPdf(data, name) {
     if (state.port) { try { state.port.disconnect(); } catch (_) {} state.port = null; }
     state.pdf = null; state.page = 1; state.blocks = []; state.translations.clear(); state.stats.clear();
     state.translating = false; state.name = name || "PDF";
-    el.translateBtn.disabled = false; el.translateBtn.textContent = "翻译本页";
+    el.translateBtn.disabled = false; el.translateBtn.textContent = tl("翻译本页");
     el.dropzone.hidden = true; el.viewer.hidden = false;
     el.blocks.innerHTML = "";
     el.sideEmpty.hidden = false;
-    el.sideEmpty.textContent = "正在打开 PDF…";
+    el.sideEmpty.textContent = tl("正在打开 PDF…");
     const task = pdfjsLib.getDocument({
       data: data instanceof Uint8Array ? data : new Uint8Array(data),
       cMapUrl: CMAP, cMapPacked: true, standardFontDataUrl: FONTS,
@@ -542,14 +542,14 @@ async function openPdf(data, name) {
   } catch (e) {
     console.error(e);
     el.viewer.hidden = true; el.dropzone.hidden = false;
-    toast("打开 PDF 失败：" + (e?.message || e), 5000);
+    toast(tl("打开 PDF 失败：") + (e?.message || e), 5000);
   }
 }
 
 async function loadFile(file) {
   if (!file) return;
   if (file.type && file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
-    toast("请选择 PDF 文件"); return;
+    toast(tl("请选择 PDF 文件")); return;
   }
   const buf = await file.arrayBuffer();
   await openPdf(new Uint8Array(buf), file.name.replace(/\.pdf$/i, ""));
@@ -558,7 +558,7 @@ async function loadFile(file) {
 async function loadUrl(url) {
   if (!url) return;
   try {
-    toast("正在下载 PDF…", 1800);
+    toast(tl("正在下载 PDF…"), 1800);
     let res;
     try {
       res = await fetch(url, { credentials: "include" });
@@ -572,7 +572,7 @@ async function loadUrl(url) {
     await openPdf(new Uint8Array(buf), name);
   } catch (e) {
     console.error(e);
-    toast("无法打开链接：" + (e?.message || e), 4500);
+    toast(tl("无法打开链接：") + (e?.message || e), 4500);
   }
 }
 
@@ -766,11 +766,11 @@ async function translateSelection() {
   const text = state.selText;
   if (!text) return;
   const s = await getSettings();
-  if (!hasCredentials(s)) { toast("请先在设置里连接翻译服务"); return; }
+  if (!hasCredentials(s)) { toast(tl("请先在设置里连接翻译服务")); return; }
   hideSelPop();
   if (state.selPort) { try { state.selPort.disconnect(); } catch (_) {} state.selPort = null; }
   el.selCard.hidden = false;
-  el.selBody.textContent = "翻译中…";
+  el.selBody.textContent = tl("翻译中…");
   el.selBody.classList.remove("error");
   el.selFoot.textContent = "";
   placeSelCard(state.selRect || { left: 20, top: 20, bottom: 60 });
@@ -779,7 +779,7 @@ async function translateSelection() {
   try {
     port = chrome.runtime.connect({ name: "butea-selection" });
   } catch (_) {
-    el.selBody.textContent = "扩展刚更新，请刷新此页后再试";
+    el.selBody.textContent = tl("扩展刚更新，请刷新此页后再试");
     return;
   }
   state.selPort = port;
@@ -791,13 +791,13 @@ async function translateSelection() {
       el.selBody.textContent = acc;
     } else if (msg.type === "done") {
       el.selBody.textContent = acc || "—";
-      el.selFoot.textContent = msg.cached ? "缓存命中 · 0 token" : "¥" + Number(msg.cost || 0).toFixed(4) + " · 仅本次";
+      el.selFoot.textContent = msg.cached ? tl("缓存命中 · 0 token") : "¥" + Number(msg.cost || 0).toFixed(4) + tl(" · 仅本次");
       try { port.disconnect(); } catch (_) {}
       state.selPort = null;
     } else if (msg.type === "error") {
       el.selBody.classList.add("error");
-      el.selBody.textContent = msg.message || "翻译失败";
-      el.selFoot.textContent = "失败";
+      el.selBody.textContent = msg.message || tl("翻译失败");
+      el.selFoot.textContent = tl("失败");
       try { port.disconnect(); } catch (_) {}
       state.selPort = null;
     }
@@ -805,7 +805,7 @@ async function translateSelection() {
   port.onDisconnect.addListener(() => {
     if (state.selPort === port) state.selPort = null;
   });
-  port.postMessage({ type: "start", text, targetLang: s.targetLang || "简体中文" });
+  port.postMessage({ type: "start", text, targetLang: s.targetLang || tlDefaultTarget() });
 }
 
 function bind() {

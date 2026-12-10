@@ -56,7 +56,7 @@ await ev(`(() => {
 })()`);
 
 // 把超时压短，测试不用真等 90 秒
-const src = fs.readFileSync(process.cwd() + '/../extension/background.js', 'utf8')
+const src = ("Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});\n" + fs.readFileSync(process.cwd() + '/../extension/i18n.js', 'utf8') + '\n' + fs.readFileSync(process.cwd() + '/../extension/background.js', 'utf8'))
   .replace('const REQUEST_TIMEOUT_MS = 60 * 1000;', 'const REQUEST_TIMEOUT_MS = 700;')
   .replace('const SELECTION_TIMEOUT_MS = 30 * 1000;', 'const SELECTION_TIMEOUT_MS = 700;');
 await ev(src + '\nwindow.__bg = { runSession, explainError };');

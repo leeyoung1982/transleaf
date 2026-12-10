@@ -26,7 +26,7 @@ await send('Page.enable',{},S); await send('Runtime.enable',{},S);
 const ev = async (e) => { const r = await send('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true,userGesture:true},S); if(r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0,400)); return r.result.value; };
 const wait = (ms)=>new Promise(r=>setTimeout(r,ms));
 
-await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});(() => {
   const seed = {
     provider: 'local-hy', apiKey: '', model: 'hy-mt3-30b-a3b', baseUrl: 'http://127.0.0.1:8787/v1',
     targetLang: '简体中文', mode: 'bilingual', autoTranslate: false, selectionEnabled: true, siteAuto: {},

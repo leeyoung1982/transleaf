@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Transleaf – AI 双语翻译",
+  "name": "__MSG_extName__",
   "short_name": "Transleaf",
   "version": "0.9.2",
-  "description": "BYOK AI 文本翻译层：网页双语、划词、X 推文、站点自动翻译、PDF 双语阅读与扫描件 OCR，支持本地模型。",
+  "description": "__MSG_extDesc__",
+  "default_locale": "en",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage",
@@ -28,6 +29,7 @@
         "<all_urls>"
       ],
       "js": [
+        "i18n.js",
         "content.js"
       ],
       "run_at": "document_idle",
@@ -50,7 +52,7 @@
         "default": "Alt+T",
         "mac": "Ctrl+Shift+Y"
       },
-      "description": "翻译 / 还原当前页面"
+      "description": "__MSG_cmdToggle__"
     }
   },
   "content_security_policy": {

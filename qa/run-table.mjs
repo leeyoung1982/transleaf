@@ -31,7 +31,7 @@ const loaded = new Promise(res=>{ const h=(e)=>{ const m=JSON.parse(e.data); if(
 await send('Page.navigate',{url:'http://127.0.0.1:8787/table?t=' + Date.now()},S);
 await loaded; await wait(250);
 await ev(fs.readFileSync(process.cwd()+'/stub.js','utf8'));
-await ev(fs.readFileSync(process.cwd()+'/../extension/content.js','utf8'));
+await ev(("Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});\n" + fs.readFileSync(process.cwd() + '/../extension/i18n.js', 'utf8') + '\n' + fs.readFileSync(process.cwd()+'/../extension/content.js','utf8')));
 
 const results=[]; const check=(n,ok,d)=>{ results.push({n,ok}); console.log((ok?'PASS ':'FAIL ')+n+(d?'  → '+d:'')); };
 const measure = () => ev(`(() => {

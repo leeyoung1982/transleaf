@@ -84,7 +84,7 @@
   }
 
   function collect() {
-    const target = (state.settings && state.settings.targetLang) || "简体中文";
+    const target = (state.settings && state.settings.targetLang) || tlDefaultTarget();
     if (!isXPlatform()) return collectGeneric(target);
     const xItems = collectX(target);
     if (xItems.length) return xItems;
@@ -551,7 +551,7 @@
       "color:#fff", "background:#111827", "box-shadow:0 8px 28px rgba(0,0,0,.28)",
       "cursor:pointer", "user-select:none", "opacity:.94",
     ].join(";");
-    hud.title = "点击还原原文";
+    hud.title = tl("点击还原原文");
     hud.addEventListener("click", () => restore());
     document.documentElement.appendChild(hud);
     state.hud = hud;
@@ -590,18 +590,18 @@
     const total = state.items.size;
     if (done) {
       const hit = total ? Math.round((state.cached / Math.max(1, state.cached + state.translated)) * 100) : 0;
-      const tag = state.usedFallback ? " · 备选" : "";
-      showHud("Transleaf · ¥" + state.cost.toFixed(4) + " · 缓存 " + hit + "%" + tag);
+      const tag = state.usedFallback ? tl(" · 备选") : "";
+      showHud("Transleaf · ¥" + state.cost.toFixed(4) + tl(" · 缓存 ") + hit + "%" + tag);
       hideHudLater(2600);
     } else {
-      // 进度比"翻译中…"更有用：长页面能看出卡住还是在走。最多 8 次/秒。
+      // 进度比tl("翻译中…")更有用：长页面能看出卡住还是在走。最多 8 次/秒。
       const now = Date.now();
       if (now - state.hudAt < 120) return;
       state.hudAt = now;
       const progress = state.seen.size ? " " + state.seen.size + "/" + total : "";
-      const cached = state.cachedLive ? " · 缓存 " + state.cachedLive : "";
-      const tag = state.usedFallback ? "（备选）" : "";
-      showHud("Transleaf · 翻译中" + progress + cached + tag);
+      const cached = state.cachedLive ? tl(" · 缓存 ") + state.cachedLive : "";
+      const tag = state.usedFallback ? tl("（备选）") : "";
+      showHud("Transleaf · " + tl("翻译中") + progress + cached + tag);
     }
   }
 
@@ -622,7 +622,7 @@
       "box-shadow:0 16px 44px rgba(0,0,0,.35)", "white-space:pre-wrap",
     ].join(";");
     const text = document.createElement("span");
-    text.textContent = "Transleaf 翻译失败：" + message;
+    text.textContent = tl("Transleaf 翻译失败：") + message;
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "×";
@@ -636,7 +636,7 @@
     });
     const settingsBtn = document.createElement("button");
     settingsBtn.type = "button";
-    settingsBtn.textContent = "打开设置";
+    settingsBtn.textContent = tl("打开设置");
     settingsBtn.style.cssText = [
       "margin-left:10px", "border:1px solid rgba(255,255,255,.45)", "background:transparent",
       "color:#fff", "border-radius:6px", "padding:2px 8px", "font-size:11px", "cursor:pointer",
@@ -767,7 +767,7 @@
   }
 
   function placePill(host, rect) {
-    const w = 72, h = 28;
+    const w = tlLang === "zh" ? 72 : 104, h = 28;
     let left = rect.left + rect.width / 2 - w / 2;
     let top = rect.bottom + 8;
     if (top + h > window.innerHeight - 8) top = rect.top - h - 8;
@@ -799,7 +799,7 @@
     const pill = selEl("button", "pill");
     pill.type = "button";
     pill.innerHTML = SEL_ICON;
-    pill.appendChild(selEl("span", "label", "翻译"));
+    pill.appendChild(selEl("span", "label", tl("翻译")));
     pill.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -834,15 +834,15 @@
     rememberRange();
     const { host, shadow } = createSelHost();
     const card = selEl("div", "card");
-    const target = (state.settings && state.settings.targetLang) || "简体中文";
-    const copyBtn = selEl("button", "", "复制");
+    const target = (state.settings && state.settings.targetLang) || tlDefaultTarget();
+    const copyBtn = selEl("button", "", tl("复制"));
     const closeBtn = selEl("button", "x", "✕");
     copyBtn.type = closeBtn.type = "button";
-    closeBtn.title = "关闭";
+    closeBtn.title = tl("关闭");
 
     const body = selEl("div", "body pending");
     const foot = selEl("div", "foot");
-    const footStatus = selEl("span", "", "翻译中…");
+    const footStatus = selEl("span", "", tl("翻译中…"));
     const footModel = selEl("span", "srcmodel", "");
     foot.appendChild(footStatus);
     foot.appendChild(footModel);
@@ -861,11 +861,11 @@
       if (!acc) return;
       try {
         await copyToClipboard(acc);
-        copyBtn.textContent = "已复制";
-        setTimeout(() => { copyBtn.textContent = "复制"; }, 1200);
+        copyBtn.textContent = tl("已复制");
+        setTimeout(() => { copyBtn.textContent = tl("复制"); }, 1200);
       } catch (_) {
-        copyBtn.textContent = "复制失败";
-        setTimeout(() => { copyBtn.textContent = "复制"; }, 1200);
+        copyBtn.textContent = tl("复制失败");
+        setTimeout(() => { copyBtn.textContent = tl("复制"); }, 1200);
       }
     });
 
@@ -875,8 +875,8 @@
     } catch (_) {
       body.classList.remove("pending");
       body.classList.add("error");
-      body.textContent = "扩展刚更新，请刷新页面后再试";
-      if (foot.firstChild) foot.firstChild.textContent = "需要刷新";
+      body.textContent = tl("扩展刚更新，请刷新页面后再试");
+      if (foot.firstChild) foot.firstChild.textContent = tl("需要刷新");
       return;
     }
     state.selPort = port;
@@ -897,13 +897,13 @@
         if (status) {
           const secs = msg.ms ? (msg.ms / 1000).toFixed(2) + "s" : "";
           status.textContent = msg.cached
-            ? "已翻译过 · 免费"
+            ? tl("已翻译过 · 免费")
             : "¥" + Number(msg.cost || 0).toFixed(4) + (secs ? " · " + secs : "");
         }
         // 把"这次是谁翻的"直接写在卡片上，省得猜
         if (footModel) {
           const label = msg.label || msg.model || "";
-          const tag = msg.used === "fallback" ? "备选" : "";
+          const tag = msg.used === "fallback" ? tl("备选") : "";
           footModel.textContent = [label, tag].filter(Boolean).join(" · ");
           footModel.title = "provider: " + (msg.provider || "") + " · model: " + (msg.model || "");
         }
@@ -911,7 +911,7 @@
         body.classList.remove("pending");
         body.classList.add("error");
         body.textContent = msg.message;
-        if (footStatus) footStatus.textContent = "失败";
+        if (footStatus) footStatus.textContent = tl("失败");
       }
     });
     port.onDisconnect.addListener(() => {
@@ -1041,7 +1041,7 @@
         local.forEach((it) => {
           if (it.box && it.box.classList.contains("pending")) {
             it.box.classList.remove("pending");
-            it.txt.textContent = "（翻译失败，详见页面顶部提示）";
+            it.txt.textContent = tl("（翻译失败，详见页面顶部提示）");
           }
         });
         showHud("Transleaf · " + msg.message, "error");
@@ -1057,7 +1057,7 @@
     port.postMessage({
       type: "start",
       texts: batch.map((it) => it.text),
-      targetLang: (state.settings && state.settings.targetLang) || "简体中文",
+      targetLang: (state.settings && state.settings.targetLang) || tlDefaultTarget(),
       url: location.href,
       title: document.title,
     });
@@ -1078,7 +1078,7 @@
 
     const settings = await getSettings();
     if (!settings.apiKey && settings.provider !== "local-hy" && settings.provider !== "ollama") {
-      showHud("Transleaf · 先在设置里填 API Key", "warn");
+      showHud("Transleaf · " + tl("先在设置里填 API Key"), "warn");
       chrome.runtime.sendMessage({ type: "open-options" }).catch(() => {});
       return;
     }
@@ -1097,10 +1097,10 @@
     const items = collect();
     if (!items.length) {
       if (isEditorPage()) {
-        showHud("Transleaf · 这是编辑器渲染的页面，整页对照暂不支持；选中文字可以直接划词翻译", "warn");
+        showHud("Transleaf · " + tl("这是编辑器渲染的页面，整页对照暂不支持；选中文字可以直接划词翻译"), "warn");
         hideHudLater(6000);
       } else {
-        showHud("Transleaf · 没有找到可翻译的段落", "warn");
+        showHud("Transleaf · " + tl("没有找到可翻译的段落"), "warn");
       }
       state.active = false;
       return;

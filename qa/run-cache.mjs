@@ -50,7 +50,7 @@ await ev(`(() => {
 })()`);
 
 // 把 CACHE_MAX 改成 50 再加载，方便构造超额场景（逻辑与线上一致）
-const src = fs.readFileSync(process.cwd() + '/../extension/background.js', 'utf8')
+const src = ("Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});\n" + fs.readFileSync(process.cwd() + '/../extension/i18n.js', 'utf8') + '\n' + fs.readFileSync(process.cwd() + '/../extension/background.js', 'utf8'))
   .replace('const CACHE_MAX = 12000;', 'const CACHE_MAX = 50;');
 await ev(src + '\nwindow.__bg = { sweepCache, cacheSet, cacheGetMany, openDB, CACHE_MAX, CACHE_TTL_MS };');
 

@@ -52,7 +52,7 @@ async function init() {
   const data = await chrome.storage.local.get("butea_settings");
   settings = data.butea_settings || {};
 
-  $("#targetLang").value = settings.targetLang || "简体中文";
+  $("#targetLang").value = settings.targetLang || tlDefaultTarget();
   setModeUI(settings.mode || "bilingual");
   renderProvider();
   await refreshStatus();
@@ -64,10 +64,10 @@ async function init() {
 
 // 与划词卡片、设置页显示同一个名字
 function modelLabel(s) {
-  if (!s) return "未选择";
-  if (s.provider === "local-hy") return ((s.model || "").split("/").pop() || "本地模型") + "（本地）";
+  if (!s) return tl("未选择");
+  if (s.provider === "local-hy") return ((s.model || "").split("/").pop() || tl("本地模型")) + tl("（本地）");
   if (/qwen-mt/i.test(s.model || "")) return "Qwen-MT-Flash";
-  return s.model || "未选择";
+  return s.model || tl("未选择");
 }
 
 function primaryView(s) {
@@ -117,13 +117,13 @@ function renderProvider() {
   $("#bottomBar").hidden = !ready;
 
   el.textContent = "";
-  el.append("服务：");
+  el.append(tl("服务："));
   const b = document.createElement("b");
   b.textContent = modelLabel(primaryOk ? settings : fb);
   el.append(b, " ▾");
   el.title = primaryOk
     ? (settings.model || "") + " @ " + (settings.baseUrl || "")
-    : "主服务没有 Key，正在使用备用服务";
+    : tl("主服务没有 Key，正在使用备用服务");
   el.setAttribute("aria-expanded", "false");
   renderModelMenu();
 }
@@ -134,9 +134,9 @@ function renderModelMenu() {
   const items = [];
   const primary = primaryView(settings);
   const fb = fallbackView(settings);
-  items.push({ slot: "primary", label: modelLabel(primary), hint: "正在使用", ok: true, active: true });
+  items.push({ slot: "primary", label: modelLabel(primary), hint: tl("正在使用"), ok: true, active: true });
   if (usable(fb)) {
-    items.push({ slot: "fallback", label: modelLabel(fb), hint: settings.fallbackEnabled ? "备用 · 出错时自动接替" : "备用", ok: true, active: false });
+    items.push({ slot: "fallback", label: modelLabel(fb), hint: settings.fallbackEnabled ? tl("备用 · 出错时自动接替") : tl("备用"), ok: true, active: false });
   }
   list.innerHTML = "";
   items.forEach((it) => {
@@ -147,14 +147,14 @@ function renderModelMenu() {
     b.innerHTML = '<span></span><small></small>' + (it.active ? '<span class="tick">✓</span>' : "");
     b.querySelector("span").textContent = it.label;
     b.querySelector("small").textContent = it.hint;
-    b.title = it.slot === "primary" ? "正在使用的服务" : "改用这个服务（原来的变成备用）";
+    b.title = it.slot === "primary" ? tl("正在使用的服务") : tl("改用这个服务（原来的变成备用）");
     b.addEventListener("click", () => pickModel(it.slot));
     list.appendChild(b);
   });
   if (items.length < 2) {
     const tip = document.createElement("div");
     tip.className = "menu-title";
-    tip.textContent = "只连接了一个服务，可以在设置里再加一个备用。";
+    tip.textContent = tl("只连接了一个服务，可以在设置里再加一个备用。");
     list.appendChild(tip);
   }
 }
@@ -176,7 +176,7 @@ async function pickModel(slot) {
   try { await chrome.storage.session.set({ local_down_until: 0 }); } catch (_) {}
   settings = next;
   renderProvider();
-  toastMsg("已改用 " + modelLabel(settings));
+  toastMsg(tl("已改用 {0}", modelLabel(settings)));
 }
 
 function toastMsg(text) {
@@ -199,7 +199,7 @@ async function refreshStatus() {
 }
 
 function unsupported() {
-  $("#hint").textContent = "这个页面无法翻译。如果刚安装扩展，请刷新页面后再试。";
+  $("#hint").textContent = tl("这个页面无法翻译。如果刚安装扩展，请刷新页面后再试。");
   $("#toggleBtn").disabled = true;
 }
 
@@ -208,15 +208,15 @@ function renderStatus() {
   const btn = $("#toggleBtn");
   btn.disabled = false;
   btn.classList.toggle("restore", active);
-  $("#toggleLabel").textContent = active ? "显示原文" : "翻译本页";
+  $("#toggleLabel").textContent = active ? tl("显示原文") : tl("翻译本页");
   const count = (status && status.count) || 0;
   const progress = (status && status.progress) || 0;
   if (!active) {
-    $("#hint").textContent = "快捷键 " + SHORTCUT;
+    $("#hint").textContent = tl("快捷键 {0}", SHORTCUT);
   } else if (count && progress >= count) {
-    $("#hint").textContent = "已翻译 " + count + " 段 · 本次约 ¥" + ((status && status.cost) || 0).toFixed(3);
+    $("#hint").textContent = tl("已翻译 {0} 段 · 本次约 ¥{1}", count, ((status && status.cost) || 0).toFixed(3));
   } else {
-    $("#hint").textContent = "正在翻译" + (count ? " " + progress + "/" + count : "") + "…";
+    $("#hint").textContent = tl("正在翻译{0}…", count ? " " + progress + "/" + count : "");
   }
   if (status) setModeUI(status.mode || settings.mode || "bilingual");
 }
@@ -300,7 +300,7 @@ function bind() {
     const btn = $("#pdfBtn");
     const label = btn.textContent;
     btn.disabled = true;
-    btn.textContent = "正在打开…";
+    btn.textContent = tl("正在打开…");
     let pdf = "";
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
