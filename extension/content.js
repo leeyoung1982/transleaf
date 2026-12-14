@@ -690,19 +690,26 @@
     }
     .pill {
       display: inline-flex; align-items: center; gap: 5px;
-      border: 0; border-radius: 999px; background: #202426; color: #F3F0EA;
-      padding: 5px; cursor: pointer; font-size: 12px; line-height: 1;
-      box-shadow: 0 8px 24px rgba(32, 36, 38, .28);
+      border: 1px solid rgba(32, 36, 38, .14); border-radius: 9px; background: #F3F0EA;
+      padding: 4px; cursor: pointer; line-height: 1;
+      box-shadow: 0 6px 18px rgba(32, 36, 38, .26);
     }
-    .pill .logo { width: 18px; height: 18px; display: block; border-radius: 5px; background: #F3F0EA; }
+    .pill .logo { width: 18px; height: 18px; display: block; }
     .card {
       width: 360px; max-width: calc(100vw - 24px); max-height: 340px;
       background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
       box-shadow: 0 14px 36px rgba(32, 36, 38, .2); overflow: hidden;
-      display: flex; flex-direction: column;
+      display: flex; flex-direction: column; position: relative;
     }
+    .copy {
+      position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; padding: 0;
+      display: grid; place-items: center; border: 0; border-radius: 7px;
+      background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .copy:hover { background: var(--el); color: var(--text); }
+    .copy svg { width: 15px; height: 15px; display: block; }
     .body {
-      padding: 12px 14px; font-size: 14px; line-height: 1.7; white-space: pre-wrap;
+      padding: 12px 40px 12px 14px; font-size: 14px; line-height: 1.7; white-space: pre-wrap;
       overflow: auto; max-height: 240px; min-height: 42px;
     }
     .body.pending::after {
@@ -723,9 +730,16 @@
       cursor: pointer; padding: 2px 9px; border-radius: 7px; flex: none;
     }
     .foot button:hover { border-color: var(--muted); }
-    .foot select {
-      border: 1px solid var(--line); background: var(--el); color: var(--text); font: inherit; font-size: 12px;
-      cursor: pointer; padding: 2px 4px; border-radius: 7px; flex: none; max-width: 112px;
+    .foot .lang {
+      position: relative; flex: none; display: inline-flex; align-items: center; gap: 3px;
+      border: 1px solid var(--line); background: var(--el); color: var(--text);
+      font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 7px;
+    }
+    .foot .lang:hover { border-color: var(--muted); }
+    .foot .lang::after { content: "▾"; font-size: 9px; color: var(--muted); }
+    .foot .lang select {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+      font: inherit; font-size: 13px;
     }
     @media (prefers-color-scheme: dark) {
       .card { --bg: #272C2F; --el: #2F3539; --line: #3A4146; --text: #F3F0EA; --muted: #A5AAAE; --bad: #FF9B8F; }
@@ -739,6 +753,11 @@
   const SEL_ICON = '<svg class="logo" viewBox="0 0 128 128" aria-hidden="true">' +
     '<path d="M43,15 H53 A27,27 0 0 1 80,42 V52 A27,27 0 0 1 53,79 H20 A4,4 0 0 1 16,75 V42 A27,27 0 0 1 43,15 Z" fill="#202426"/>' +
     '<path d="M73,49 H108 A4,4 0 0 1 112,53 V86 A27,27 0 0 1 85,113 H73 A27,27 0 0 1 46,86 V76 A27,27 0 0 1 73,49 Z" fill="#FF5A05" stroke="#F3F0EA" stroke-width="8"/></svg>';
+
+  const svgIcon = (d) => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
+  const COPY_ICON = svgIcon('<rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V4.100A1.6 1.6 0 0 0 8.900 2.5H4.100A1.6 1.6 0 0 0 2.5 4.100v4.800a1.6 1.6 0 0 0 1.6 1.6h1.400"/>');
+  const DONE_ICON = svgIcon('<path d="M3 8.5l3.200 3.200L13 4.800"/>');
+  const FAIL_ICON = svgIcon('<path d="M4 4l8 8M12 4l-8 8"/>');
 
   function selEl(tag, cls, text) {
     const e = document.createElement(tag);
@@ -874,7 +893,17 @@
     langSel.setAttribute("aria-label", tl("译成"));
     tlLangs.forEach((l) => langSel.add(new Option(l, l)));
     langSel.value = (state.settings && state.settings.targetLang) || tlDefaultTarget();
-    const copyBtn = selEl("button", "", tl("复制"));
+    const langBox = selEl("span", "lang");
+    const langCode = selEl("span", "", tlLangCode(langSel.value));
+    langBox.appendChild(langCode);
+    langBox.appendChild(langSel);
+    const copyBtn = selEl("button", "copy");
+    const setCopy = (icon, tip) => {
+      copyBtn.innerHTML = icon;
+      copyBtn.title = tip;
+      copyBtn.setAttribute("aria-label", tip);
+    };
+    setCopy(COPY_ICON, tl("复制"));
     const closeBtn = selEl("button", "x", "✕");
     copyBtn.type = closeBtn.type = "button";
     closeBtn.title = tl("关闭");
@@ -886,10 +915,10 @@
     const footModel = selEl("span", "srcmodel", "");
     foot.appendChild(footStatus);
     foot.appendChild(footModel);
-    foot.appendChild(langSel);
-    foot.appendChild(copyBtn);
+    foot.appendChild(langBox);
     foot.appendChild(closeBtn);
     card.appendChild(body);
+    card.appendChild(copyBtn);
     card.appendChild(foot);
     shadow.appendChild(card);
     placeCard(host, rect);
@@ -902,12 +931,11 @@
       if (!acc) return;
       try {
         await copyToClipboard(acc);
-        copyBtn.textContent = tl("已复制");
-        setTimeout(() => { copyBtn.textContent = tl("复制"); }, 1200);
+        setCopy(DONE_ICON, tl("已复制"));
       } catch (_) {
-        copyBtn.textContent = tl("复制失败");
-        setTimeout(() => { copyBtn.textContent = tl("复制"); }, 1200);
+        setCopy(FAIL_ICON, tl("复制失败"));
       }
+      setTimeout(() => setCopy(COPY_ICON, tl("复制")), 1200);
     });
 
     // 卡片里换目标语言只影响这一张卡片，不改设置里的"译成"
@@ -975,7 +1003,10 @@
         targetLang: langSel.value,
       });
     };
-    langSel.addEventListener("change", run);
+    langSel.addEventListener("change", () => {
+      langCode.textContent = tlLangCode(langSel.value);
+      run();
+    });
     run();
   }
 

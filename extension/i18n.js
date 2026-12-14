@@ -89,6 +89,12 @@
     if (!l) return target;
     return l[2] === "zh" ? "Chinese" : l[1];
   };
+  // 地方小的时候用的缩写：EN、JA…，两种中文用"简""繁"
+  globalThis.tlLangCode = (target) => {
+    const l = byId.get(target);
+    if (!l) return target;
+    return l[2] === "zh" ? "简" : l[2] === "zh-tw" ? "繁" : l[2].toUpperCase();
+  };
   // 写进提示词：英文名 + 自称，模型两种都认得
   globalThis.tlLangPrompt = (target) => {
     const l = byId.get(target);
