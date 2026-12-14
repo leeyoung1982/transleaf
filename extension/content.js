@@ -53,21 +53,20 @@
     return r.width > 0 && r.height > 0;
   }
 
+  // 没有足够线索的短句（按钮、标题）按整页的语言来判断；10 秒内复用结果
+  let pageLangAt = 0, pageLangVal = "";
+  function pageLang() {
+    if (Date.now() - pageLangAt < 10000) return pageLangVal;
+    pageLangAt = Date.now();
+    let sample = "";
+    const ps = document.querySelectorAll("p");
+    for (let i = 0; i < ps.length && sample.length < 4000; i++) sample += " " + ps[i].textContent;
+    pageLangVal = tlDetectLatin(sample) || (document.documentElement.lang || "").toLowerCase().split("-")[0];
+    return pageLangVal;
+  }
+
   function isTargetText(text, target) {
-    if (target === "简体中文" || target === "繁體中文") {
-      const han = (text.match(/[\u4e00-\u9fff]/g) || []).length;
-      const kana = (text.match(/[\u3040-\u30ff]/g) || []).length;
-      if (han / text.length > 0.5 && kana / text.length < 0.05) return true;
-    }
-    if (target === "English") {
-      const latin = (text.match(/[A-Za-z]/g) || []).length;
-      if (latin / text.length > 0.8) return true;
-    }
-    if (target === "日本語") {
-      const kana = (text.match(/[\u3040-\u30ff]/g) || []).length;
-      if (kana / text.length > 0.2) return true;
-    }
-    return false;
+    return tlIsTarget(text, target, pageLang);
   }
 
   function isXPlatform() {
@@ -84,7 +83,7 @@
   }
 
   function collect() {
-    const target = (state.settings && state.settings.targetLang) || "简体中文";
+    const target = (state.settings && state.settings.targetLang) || tlDefaultTarget();
     if (!isXPlatform()) return collectGeneric(target);
     const xItems = collectX(target);
     if (xItems.length) return xItems;
@@ -186,7 +185,7 @@
     if (el.closest(".butea-host")) return false;
     if ((!adapter || usingFallback) && el.querySelector(SELECTOR)) return false;
     if (text.length < 2) return false;
-    if (!/[A-Za-z\u00C0-\u024F\u0400-\u04FF\u3040-\u30ff\uac00-\ud7af\u4e00-\u9fff]/.test(text)) return false;
+    if (!/\p{L}/u.test(text)) return false;
     if (isTargetText(text, target)) return false;
     return true;
   }
@@ -302,7 +301,7 @@
 
       const text = (el.innerText || "").replace(/\s+/g, " ").trim();
       if (text.length < 2) return;
-      if (!/[A-Za-z\u00C0-\u024F\u0400-\u04FF\u3040-\u30ff\uac00-\ud7af\u4e00-\u9fff]/.test(text)) return;
+      if (!/\p{L}/u.test(text)) return;
       if (isTargetText(text, target)) return;
 
       const hash = textHash(text);
@@ -422,6 +421,34 @@
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
 
+  // 有些页面（如 Google 搜索结果）把容器翻转、再把每个子元素翻回来以调换顺序；
+  // 我们插入的译文没有被翻回来，会倒着显示，这里按祖先的累计翻转补偿。
+  const flipCache = new WeakMap();
+  function flipOf(el) {
+    if (!el || el === document.documentElement) return [1, 1];
+    let f = flipCache.get(el);
+    if (f) return f;
+    f = flipOf(el.parentElement).slice();
+    try {
+      const m = /^matrix(3d)?\(([^)]+)\)/.exec(getComputedStyle(el).transform);
+      if (m) {
+        const v = m[2].split(",").map(Number);
+        if (v[0] < 0) f[0] = -f[0];
+        if (v[m[1] ? 5 : 3] < 0) f[1] = -f[1];
+      }
+    } catch (_) {}
+    flipCache.set(el, f);
+    return f;
+  }
+  function unflip(host) {
+    const [sx, sy] = flipOf(host.parentElement);
+    if (sx > 0 && sy > 0) return;
+    host.style.transform = `scale(${sx}, ${sy})`;
+    // 上下翻转的容器里视觉顺序也是反的：挪到原文前面，译文才会显示在原文下方
+    const prev = host.previousElementSibling;
+    if (sy < 0 && prev) prev.insertAdjacentElement("beforebegin", host);
+  }
+
   function createHost(item, index) {
     const host = document.createElement("div");
     host.className = "butea-host";
@@ -450,6 +477,7 @@
       box.className = "box pending" + (k > 0 ? " chunk" : "");
       const txt = document.createElement("span");
       txt.className = "txt";
+      txt.dir = "auto";
       box.appendChild(txt);
       shadow.appendChild(box);
       slots.push({ box, txt });
@@ -465,6 +493,7 @@
       wrapChildren(item.el);
       item.el.appendChild(host);
     } else item.el.insertAdjacentElement("afterend", host);
+    unflip(host);
 
     item.el.__buteaHost = host;
     item.el.__buteaSlots = slots;
@@ -507,6 +536,7 @@
       box.className = "box pending chunk";
       const txt = document.createElement("span");
       txt.className = "txt";
+      txt.dir = "auto";
       box.appendChild(txt);
       shadow.appendChild(box);
       slots[item.chunkIndex] = { box, txt };
@@ -551,7 +581,7 @@
       "color:#fff", "background:#111827", "box-shadow:0 8px 28px rgba(0,0,0,.28)",
       "cursor:pointer", "user-select:none", "opacity:.94",
     ].join(";");
-    hud.title = "点击还原原文";
+    hud.title = tl("点击还原原文");
     hud.addEventListener("click", () => restore());
     document.documentElement.appendChild(hud);
     state.hud = hud;
@@ -590,18 +620,18 @@
     const total = state.items.size;
     if (done) {
       const hit = total ? Math.round((state.cached / Math.max(1, state.cached + state.translated)) * 100) : 0;
-      const tag = state.usedFallback ? " · 备选" : "";
-      showHud("Transleaf · ¥" + state.cost.toFixed(4) + " · 缓存 " + hit + "%" + tag);
+      const tag = state.usedFallback ? tl(" · 备选") : "";
+      showHud("Transleaf · ¥" + state.cost.toFixed(4) + tl(" · 缓存 ") + hit + "%" + tag);
       hideHudLater(2600);
     } else {
-      // 进度比"翻译中…"更有用：长页面能看出卡住还是在走。最多 8 次/秒。
+      // 进度比tl("翻译中…")更有用：长页面能看出卡住还是在走。最多 8 次/秒。
       const now = Date.now();
       if (now - state.hudAt < 120) return;
       state.hudAt = now;
       const progress = state.seen.size ? " " + state.seen.size + "/" + total : "";
-      const cached = state.cachedLive ? " · 缓存 " + state.cachedLive : "";
-      const tag = state.usedFallback ? "（备选）" : "";
-      showHud("Transleaf · 翻译中" + progress + cached + tag);
+      const cached = state.cachedLive ? tl(" · 缓存 ") + state.cachedLive : "";
+      const tag = state.usedFallback ? tl("（备选）") : "";
+      showHud("Transleaf · " + tl("翻译中") + progress + cached + tag);
     }
   }
 
@@ -622,7 +652,7 @@
       "box-shadow:0 16px 44px rgba(0,0,0,.35)", "white-space:pre-wrap",
     ].join(";");
     const text = document.createElement("span");
-    text.textContent = "Transleaf 翻译失败：" + message;
+    text.textContent = tl("Transleaf 翻译失败：") + message;
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "×";
@@ -636,7 +666,7 @@
     });
     const settingsBtn = document.createElement("button");
     settingsBtn.type = "button";
-    settingsBtn.textContent = "打开设置";
+    settingsBtn.textContent = tl("打开设置");
     settingsBtn.style.cssText = [
       "margin-left:10px", "border:1px solid rgba(255,255,255,.45)", "background:transparent",
       "color:#fff", "border-radius:6px", "padding:2px 8px", "font-size:11px", "cursor:pointer",
@@ -660,19 +690,26 @@
     }
     .pill {
       display: inline-flex; align-items: center; gap: 5px;
-      border: 0; border-radius: 999px; background: #202426; color: #F3F0EA;
-      padding: 4px 11px 4px 5px; cursor: pointer; font-size: 12px; line-height: 1;
-      box-shadow: 0 8px 24px rgba(32, 36, 38, .28);
+      border: 1px solid rgba(32, 36, 38, .14); border-radius: 9px; background: #F3F0EA;
+      padding: 4px; cursor: pointer; line-height: 1;
+      box-shadow: 0 6px 18px rgba(32, 36, 38, .26);
     }
-    .pill .logo { width: 18px; height: 18px; display: block; border-radius: 5px; background: #F3F0EA; }
+    .pill .logo { width: 18px; height: 18px; display: block; }
     .card {
       width: 360px; max-width: calc(100vw - 24px); max-height: 340px;
       background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
       box-shadow: 0 14px 36px rgba(32, 36, 38, .2); overflow: hidden;
-      display: flex; flex-direction: column;
+      display: flex; flex-direction: column; position: relative;
     }
+    .copy {
+      position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; padding: 0;
+      display: grid; place-items: center; border: 0; border-radius: 7px;
+      background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .copy:hover { background: var(--el); color: var(--text); }
+    .copy svg { width: 15px; height: 15px; display: block; }
     .body {
-      padding: 12px 14px; font-size: 14px; line-height: 1.7; white-space: pre-wrap;
+      padding: 12px 40px 12px 14px; font-size: 14px; line-height: 1.7; white-space: pre-wrap;
       overflow: auto; max-height: 240px; min-height: 42px;
     }
     .body.pending::after {
@@ -693,6 +730,17 @@
       cursor: pointer; padding: 2px 9px; border-radius: 7px; flex: none;
     }
     .foot button:hover { border-color: var(--muted); }
+    .foot .lang {
+      position: relative; flex: none; display: inline-flex; align-items: center; gap: 3px;
+      border: 1px solid var(--line); background: var(--el); color: var(--text);
+      font-size: 12px; font-weight: 600; padding: 2px 7px; border-radius: 7px;
+    }
+    .foot .lang:hover { border-color: var(--muted); }
+    .foot .lang::after { content: "▾"; font-size: 9px; color: var(--muted); }
+    .foot .lang select {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+      font: inherit; font-size: 13px;
+    }
     @media (prefers-color-scheme: dark) {
       .card { --bg: #272C2F; --el: #2F3539; --line: #3A4146; --text: #F3F0EA; --muted: #A5AAAE; --bad: #FF9B8F; }
       .body.pending::after {
@@ -705,6 +753,11 @@
   const SEL_ICON = '<svg class="logo" viewBox="0 0 128 128" aria-hidden="true">' +
     '<path d="M43,15 H53 A27,27 0 0 1 80,42 V52 A27,27 0 0 1 53,79 H20 A4,4 0 0 1 16,75 V42 A27,27 0 0 1 43,15 Z" fill="#202426"/>' +
     '<path d="M73,49 H108 A4,4 0 0 1 112,53 V86 A27,27 0 0 1 85,113 H73 A27,27 0 0 1 46,86 V76 A27,27 0 0 1 73,49 Z" fill="#FF5A05" stroke="#F3F0EA" stroke-width="8"/></svg>';
+
+  const svgIcon = (d) => '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
+  const COPY_ICON = svgIcon('<rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V4.100A1.6 1.6 0 0 0 8.900 2.5H4.100A1.6 1.6 0 0 0 2.5 4.100v4.800a1.6 1.6 0 0 0 1.6 1.6h1.400"/>');
+  const DONE_ICON = svgIcon('<path d="M3 8.5l3.200 3.200L13 4.800"/>');
+  const FAIL_ICON = svgIcon('<path d="M4 4l8 8M12 4l-8 8"/>');
 
   function selEl(tag, cls, text) {
     const e = document.createElement(tag);
@@ -767,7 +820,7 @@
   }
 
   function placePill(host, rect) {
-    const w = 72, h = 28;
+    const w = 28, h = 28;
     let left = rect.left + rect.width / 2 - w / 2;
     let top = rect.bottom + 8;
     if (top + h > window.innerHeight - 8) top = rect.top - h - 8;
@@ -799,7 +852,8 @@
     const pill = selEl("button", "pill");
     pill.type = "button";
     pill.innerHTML = SEL_ICON;
-    pill.appendChild(selEl("span", "label", "翻译"));
+    pill.title = tl("翻译");
+    pill.setAttribute("aria-label", tl("翻译"));
     pill.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -834,21 +888,37 @@
     rememberRange();
     const { host, shadow } = createSelHost();
     const card = selEl("div", "card");
-    const target = (state.settings && state.settings.targetLang) || "简体中文";
-    const copyBtn = selEl("button", "", "复制");
+    const langSel = selEl("select");
+    langSel.title = tl("译成");
+    langSel.setAttribute("aria-label", tl("译成"));
+    tlLangs.forEach((l) => langSel.add(new Option(l, l)));
+    langSel.value = (state.settings && state.settings.targetLang) || tlDefaultTarget();
+    const langBox = selEl("span", "lang");
+    const langCode = selEl("span", "", tlLangCode(langSel.value));
+    langBox.appendChild(langCode);
+    langBox.appendChild(langSel);
+    const copyBtn = selEl("button", "copy");
+    const setCopy = (icon, tip) => {
+      copyBtn.innerHTML = icon;
+      copyBtn.title = tip;
+      copyBtn.setAttribute("aria-label", tip);
+    };
+    setCopy(COPY_ICON, tl("复制"));
     const closeBtn = selEl("button", "x", "✕");
     copyBtn.type = closeBtn.type = "button";
-    closeBtn.title = "关闭";
+    closeBtn.title = tl("关闭");
 
     const body = selEl("div", "body pending");
+    body.dir = "auto";
     const foot = selEl("div", "foot");
-    const footStatus = selEl("span", "", "翻译中…");
+    const footStatus = selEl("span", "", tl("翻译中…"));
     const footModel = selEl("span", "srcmodel", "");
     foot.appendChild(footStatus);
     foot.appendChild(footModel);
-    foot.appendChild(copyBtn);
+    foot.appendChild(langBox);
     foot.appendChild(closeBtn);
     card.appendChild(body);
+    card.appendChild(copyBtn);
     card.appendChild(foot);
     shadow.appendChild(card);
     placeCard(host, rect);
@@ -861,67 +931,83 @@
       if (!acc) return;
       try {
         await copyToClipboard(acc);
-        copyBtn.textContent = "已复制";
-        setTimeout(() => { copyBtn.textContent = "复制"; }, 1200);
+        setCopy(DONE_ICON, tl("已复制"));
       } catch (_) {
-        copyBtn.textContent = "复制失败";
-        setTimeout(() => { copyBtn.textContent = "复制"; }, 1200);
+        setCopy(FAIL_ICON, tl("复制失败"));
       }
+      setTimeout(() => setCopy(COPY_ICON, tl("复制")), 1200);
     });
 
-    let port;
-    try {
-      port = chrome.runtime.connect({ name: "butea-selection" });
-    } catch (_) {
-      body.classList.remove("pending");
-      body.classList.add("error");
-      body.textContent = "扩展刚更新，请刷新页面后再试";
-      if (foot.firstChild) foot.firstChild.textContent = "需要刷新";
-      return;
-    }
-    state.selPort = port;
-    port.onMessage.addListener((msg) => {
-      if (state.selPort !== port) return;
-      if (msg.type === "delta") {
-        acc += msg.text;
-        body.textContent = acc;
-        body.classList.remove("pending");
-      } else if (msg.type === "reset") {
-        acc = "";
-        body.textContent = "";
-        body.classList.add("pending");
-      } else if (msg.type === "notice") {
-        if (footModel) footModel.title = msg.text || "";
-      } else if (msg.type === "done") {
-        const status = footStatus;
-        if (status) {
-          const secs = msg.ms ? (msg.ms / 1000).toFixed(2) + "s" : "";
-          status.textContent = msg.cached
-            ? "已翻译过 · 免费"
-            : "¥" + Number(msg.cost || 0).toFixed(4) + (secs ? " · " + secs : "");
-        }
-        // 把"这次是谁翻的"直接写在卡片上，省得猜
-        if (footModel) {
-          const label = msg.label || msg.model || "";
-          const tag = msg.used === "fallback" ? "备选" : "";
-          footModel.textContent = [label, tag].filter(Boolean).join(" · ");
-          footModel.title = "provider: " + (msg.provider || "") + " · model: " + (msg.model || "");
-        }
-      } else if (msg.type === "error") {
+    // 卡片里换目标语言只影响这一张卡片，不改设置里的"译成"
+    const run = () => {
+      if (state.selPort) {
+        try { state.selPort.postMessage({ type: "cancel" }); state.selPort.disconnect(); } catch (_) {}
+        state.selPort = null;
+      }
+      acc = "";
+      body.textContent = "";
+      body.className = "body pending";
+      footStatus.textContent = tl("翻译中…");
+      footModel.textContent = "";
+      let port;
+      try {
+        port = chrome.runtime.connect({ name: "butea-selection" });
+      } catch (_) {
         body.classList.remove("pending");
         body.classList.add("error");
-        body.textContent = msg.message;
-        if (footStatus) footStatus.textContent = "失败";
+        body.textContent = tl("扩展刚更新，请刷新页面后再试");
+        if (foot.firstChild) foot.firstChild.textContent = tl("需要刷新");
+        return;
       }
+      state.selPort = port;
+      port.onMessage.addListener((msg) => {
+        if (state.selPort !== port) return;
+        if (msg.type === "delta") {
+          acc += msg.text;
+          body.textContent = acc;
+          body.classList.remove("pending");
+        } else if (msg.type === "reset") {
+          acc = "";
+          body.textContent = "";
+          body.classList.add("pending");
+        } else if (msg.type === "notice") {
+          if (footModel) footModel.title = msg.text || "";
+        } else if (msg.type === "done") {
+          const status = footStatus;
+          if (status) {
+            const secs = msg.ms ? (msg.ms / 1000).toFixed(2) + "s" : "";
+            status.textContent = msg.cached
+              ? tl("已翻译过 · 免费")
+              : "¥" + Number(msg.cost || 0).toFixed(4) + (secs ? " · " + secs : "");
+          }
+          // 把"这次是谁翻的"直接写在卡片上，省得猜
+          if (footModel) {
+            const label = msg.label || msg.model || "";
+            const tag = msg.used === "fallback" ? tl("备选") : "";
+            footModel.textContent = [label, tag].filter(Boolean).join(" · ");
+            footModel.title = "provider: " + (msg.provider || "") + " · model: " + (msg.model || "");
+          }
+        } else if (msg.type === "error") {
+          body.classList.remove("pending");
+          body.classList.add("error");
+          body.textContent = msg.message;
+          if (footStatus) footStatus.textContent = tl("失败");
+        }
+      });
+      port.onDisconnect.addListener(() => {
+        if (state.selPort === port) state.selPort = null;
+      });
+      port.postMessage({
+        type: "start",
+        text,
+        targetLang: langSel.value,
+      });
+    };
+    langSel.addEventListener("change", () => {
+      langCode.textContent = tlLangCode(langSel.value);
+      run();
     });
-    port.onDisconnect.addListener(() => {
-      if (state.selPort === port) state.selPort = null;
-    });
-    port.postMessage({
-      type: "start",
-      text,
-      targetLang: target,
-    });
+    run();
   }
 
   function handleSelection() {
@@ -1041,7 +1127,7 @@
         local.forEach((it) => {
           if (it.box && it.box.classList.contains("pending")) {
             it.box.classList.remove("pending");
-            it.txt.textContent = "（翻译失败，详见页面顶部提示）";
+            it.txt.textContent = tl("（翻译失败，详见页面顶部提示）");
           }
         });
         showHud("Transleaf · " + msg.message, "error");
@@ -1057,7 +1143,7 @@
     port.postMessage({
       type: "start",
       texts: batch.map((it) => it.text),
-      targetLang: (state.settings && state.settings.targetLang) || "简体中文",
+      targetLang: (state.settings && state.settings.targetLang) || tlDefaultTarget(),
       url: location.href,
       title: document.title,
     });
@@ -1078,7 +1164,7 @@
 
     const settings = await getSettings();
     if (!settings.apiKey && settings.provider !== "local-hy" && settings.provider !== "ollama") {
-      showHud("Transleaf · 先在设置里填 API Key", "warn");
+      showHud("Transleaf · " + tl("先在设置里填 API Key"), "warn");
       chrome.runtime.sendMessage({ type: "open-options" }).catch(() => {});
       return;
     }
@@ -1097,10 +1183,10 @@
     const items = collect();
     if (!items.length) {
       if (isEditorPage()) {
-        showHud("Transleaf · 这是编辑器渲染的页面，整页对照暂不支持；选中文字可以直接划词翻译", "warn");
+        showHud("Transleaf · " + tl("这是编辑器渲染的页面，整页对照暂不支持；选中文字可以直接划词翻译"), "warn");
         hideHudLater(6000);
       } else {
-        showHud("Transleaf · 没有找到可翻译的段落", "warn");
+        showHud("Transleaf · " + tl("没有找到可翻译的段落"), "warn");
       }
       state.active = false;
       return;

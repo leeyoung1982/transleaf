@@ -5,7 +5,7 @@ const DEFAULTS = {
   apiKey: "",
   model: "qwen-mt-flash",
   baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-  targetLang: "简体中文",
+  targetLang: tlDefaultTarget(),
   mode: "bilingual",
   autoTranslate: false,
   selectionEnabled: true,
@@ -48,11 +48,11 @@ function isQwen(s) {
 }
 
 function explain(status, body) {
-  if (status === 401) return "Key 无效，或者和所选服务商不匹配（401）";
-  if (status === 403) return "这个 Key 没有权限（403）";
-  if (status === 404) return "接口地址或模型名称不对（404）";
-  if (status === 429) return "请求太频繁，或余额不足（429）";
-  if (status >= 500) return "服务商暂时出错（" + status + "）";
+  if (status === 401) return tl("Key 无效，或者和所选服务商不匹配（401）");
+  if (status === 403) return tl("这个 Key 没有权限（403）");
+  if (status === 404) return tl("接口地址或模型名称不对（404）");
+  if (status === 429) return tl("请求太频繁，或余额不足（429）");
+  if (status >= 500) return tl("服务商暂时出错（{0}）", status);
   return status + "：" + (body || "").slice(0, 160);
 }
 
@@ -87,9 +87,9 @@ async function probe(s) {
   try {
     const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: ctl.signal });
     if (!res.ok) return { ok: false, status: res.status, text: explain(res.status, await res.text().catch(() => "")) };
-    return { ok: true, text: "✓ 连接成功" };
+    return { ok: true, text: tl("✓ 连接成功") };
   } catch (e) {
-    return { ok: false, text: e.name === "AbortError" ? "超过 15 秒没有响应" : "连不上：请检查网络、代理或接口地址" };
+    return { ok: false, text: e.name === "AbortError" ? tl("超过 15 秒没有响应") : tl("连不上：请检查网络、代理或接口地址") };
   } finally {
     clearTimeout(timer);
   }
@@ -102,7 +102,7 @@ async function probeQwen(s) {
   let first = null;
   for (const p of order) {
     const r = await probe(Object.assign({}, s, { provider: p, baseUrl: PRESETS[p].url }));
-    if (r.ok) return { ok: true, provider: p, text: "✓ 连接成功 · " + QWEN_NAMES[p] };
+    if (r.ok) return { ok: true, provider: p, text: tl("✓ 连接成功 · {0}", tl(QWEN_NAMES[p])) };
     if (!first) first = r;
     if (r.status && r.status !== 401 && r.status !== 403) break;
   }
@@ -113,12 +113,10 @@ async function testConnection() {
   const s = readForm();
   const el = $("#testStatus");
   el.className = "status";
-  const fail = (msg) => { el.textContent = msg; connState = "idle"; renderPill(); };
-  if (!s.apiKey && !isLocal(s.provider)) return fail("请先填入 Key");
-  if (isLocal(s.provider) && !s.model) return fail("请先点「检测模型」并选一个模型");
-  el.textContent = "测试中…";
-  connState = "testing";
-  renderPill();
+  const fail = (msg) => { el.textContent = msg; };
+  if (!s.apiKey && !isLocal(s.provider)) return fail(tl("请先填入 Key"));
+  if (isLocal(s.provider) && !s.model) return fail(tl("请先点「检测模型」并选一个模型"));
+  el.textContent = tl("测试中…");
 
   const autoQwen = Object.keys(QWEN_NAMES).includes(s.provider) && s.baseUrl === PRESETS[s.provider].url;
   const r = autoQwen ? await probeQwen(s) : await probe(s);
@@ -129,7 +127,6 @@ async function testConnection() {
   }
   el.textContent = r.text;
   el.classList.add(r.ok ? "ok" : "err");
-  connState = r.ok ? "ok" : "err";
   renderUI();
 }
 
@@ -138,11 +135,11 @@ async function testFallback() {
   const el = $("#fallbackStatus");
   el.className = "status";
   if (!s.apiKey && !isLocal(s.provider)) {
-    el.textContent = "请先填入备用服务的 Key";
+    el.textContent = tl("请先填入备用服务的 Key");
     return;
   }
-  if (!s.model) { el.textContent = "请先填入模型名称"; return; }
-  el.textContent = "测试中…";
+  if (!s.model) { el.textContent = tl("请先填入模型名称"); return; }
+  el.textContent = tl("测试中…");
   const r = await probe(s);
   el.textContent = r.text;
   el.classList.add(r.ok ? "ok" : "err");
@@ -159,6 +156,7 @@ function readForm() {
     model: $("#model").value.trim(),
     baseUrl: fixBaseUrl($("#baseUrl").value),
     targetLang: $("#targetLang").value,
+    uiLang: $("#uiLang").value,
     mode: $("#mode").value,
     autoTranslate: $("#autoTranslate").value === "true",
     selectionEnabled: $("#selectionEnabled").value === "true",
@@ -198,7 +196,7 @@ async function probeLocal(showHelp) {
   const base = $("#baseUrl").value.trim().replace(/\/+$/, "");
   if (!base) { el.textContent = ""; return; }
   el.className = "status";
-  el.textContent = "检测中…";
+  el.textContent = tl("检测中…");
   localModels = [];
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 4000);
@@ -212,13 +210,13 @@ async function probeLocal(showHelp) {
         $("#model").value = localModels.find((m) => /hy-mt|translategemma/i.test(m)) || localModels[0];
         scheduleSave(0);
       }
-      el.textContent = localModels.length ? "在线 · 找到 " + localModels.length + " 个模型" : "在线，但还没有下载任何模型";
+      el.textContent = localModels.length ? tl("在线 · 找到 {0} 个模型", localModels.length) : tl("在线，但还没有下载任何模型");
       el.classList.add(localModels.length ? "ok" : "err");
     } else {
-      problem = r.status === 403 ? "本地服务拒绝了扩展的请求（403）" : "本地服务有响应但出错（" + r.status + "）";
+      problem = r.status === 403 ? tl("本地服务拒绝了扩展的请求（403）") : tl("本地服务有响应但出错（{0}）", r.status);
     }
   } catch (e) {
-    problem = e.name === "AbortError" ? "超过 4 秒没有响应" : "连不上本地服务";
+    problem = e.name === "AbortError" ? tl("超过 4 秒没有响应") : tl("连不上本地服务");
   } finally {
     clearTimeout(timer);
   }
@@ -232,8 +230,8 @@ function renderLastUsed(rec) {
   if (!el) return;
   if (!rec) { el.textContent = ""; return; }
   const when = rec.at ? new Date(rec.at).toLocaleString() : "";
-  const via = rec.used === "fallback" ? "（备选接管）" : "（主服务）";
-  el.textContent = "上次翻译：" + (rec.label || rec.model || "?") + via + (when ? " · " + when : "");
+  const via = rec.used === "fallback" ? tl("（备选接管）") : tl("（主服务）");
+  el.textContent = tl("上次翻译：{0}", (rec.label || rec.model || "?") + via + (when ? " · " + when : ""));
 }
 
 function renderLastError(err) {
@@ -243,7 +241,7 @@ function renderLastError(err) {
   let host = "";
   try { host = new URL(err.baseUrl).host; } catch (_) {}
   const time = err.at ? new Date(err.at).toLocaleTimeString() : "";
-  el.textContent = "最近错误：" + (err.message || "未知") +
+  el.textContent = tl("最近错误：") + (err.message || tl("未知")) +
     (host ? " @ " + host : "") + (time ? " · " + time : "");
 }
 
@@ -252,7 +250,8 @@ function applyForm(s) {
   $("#apiKey").value = s.apiKey || "";
   $("#model").value = s.model || "";
   $("#baseUrl").value = s.baseUrl || "";
-  $("#targetLang").value = s.targetLang || "简体中文";
+  $("#targetLang").value = s.targetLang || tlDefaultTarget();
+  $("#uiLang").value = s.uiLang || "";
   $("#mode").value = s.mode === "hover" || s.mode === "translation" ? s.mode : "bilingual";
   $("#autoTranslate").value = String(!!s.autoTranslate);
   $("#selectionEnabled").value = String(s.selectionEnabled !== false);
@@ -265,28 +264,7 @@ function applyForm(s) {
   if ($("#fallbackBaseUrl")) $("#fallbackBaseUrl").value = s.fallbackBaseUrl || "";
   if ($("#fallbackApiKey")) $("#fallbackApiKey").value = s.fallbackApiKey || "";
   currentSiteAuto = s.siteAuto && typeof s.siteAuto === "object" ? s.siteAuto : {};
-  connState = "idle";
   renderUI();
-}
-
-let connState = "idle";
-
-function setConn(text, cls) {
-  const pill = $("#connPill");
-  if (!pill) return;
-  pill.textContent = text;
-  pill.className = "status-pill" + (cls ? " " + cls : "");
-}
-
-function renderPill() {
-  const keyless = isLocal($("#provider").value);
-  if (keyless && connState === "idle") return setConn("本地模型", "");
-  const hasKey = !!$("#apiKey").value.trim();
-  if (!hasKey && !keyless) return setConn("未连接", "");
-  if (connState === "ok") return setConn("已连接", "ok");
-  if (connState === "err") return setConn("连接失败", "err");
-  if (connState === "testing") return setConn("测试中…", "");
-  return setConn("尚未测试", "");
 }
 
 function renderUI() {
@@ -309,7 +287,7 @@ function renderUI() {
     const list = localModels.includes(model) || !model ? localModels : [model].concat(localModels);
     const sel = $("#localModel");
     sel.textContent = "";
-    if (!list.length) sel.add(new Option("先点「检测模型」", ""));
+    if (!list.length) sel.add(new Option(tl("先点「检测模型」"), ""));
     list.forEach((m) => sel.add(new Option(m, m)));
     sel.value = model;
   }
@@ -318,16 +296,16 @@ function renderUI() {
     b.classList.toggle("on", b.dataset.mode === $("#mode").value);
   });
   $("#modeDesc").textContent = {
-    bilingual: "译文显示在每段原文下方",
-    translation: "用译文替换原文",
-    hover: "鼠标停在段落上时显示译文",
+    bilingual: tl("译文显示在每段原文下方"),
+    translation: tl("用译文替换原文"),
+    hover: tl("鼠标停在段落上时显示译文"),
   }[$("#mode").value] || "";
   const autoOn = $("#autoTranslate").value === "true";
   const selOn = $("#selectionEnabled").value === "true";
   $("#autoToggle").setAttribute("aria-pressed", String(autoOn));
   $("#selectionToggle").setAttribute("aria-pressed", String(selOn));
 
-  $("#apiKey").placeholder = $("#apiKey").value.trim() ? "已保存，粘贴新的 Key 可以替换" : "粘贴 Key，例如 sk-...";
+  $("#apiKey").placeholder = $("#apiKey").value.trim() ? tl("已保存，粘贴新的 Key 可以替换") : tl("粘贴 Key，例如 sk-...");
   $("#keyLink").href = {
     "qwen-mt": "https://bailian.console.aliyun.com/",
     "qwen-mt-intl": "https://www.qwencloud.com/",
@@ -336,15 +314,14 @@ function renderUI() {
     "anthropic": "https://console.anthropic.com/settings/keys",
     "gemini": "https://aistudio.google.com/app/apikey",
   }[provider] || "https://platform.qianwenai.com/";
-  renderPill();
   renderEffective();
 }
 
 function renderEffective() {
-  const model = $("#model").value.trim() || "未填写";
+  const model = $("#model").value.trim() || tl("未填写");
   let host = "";
   try { host = new URL($("#baseUrl").value).host; } catch (_) {}
-  $("#effectiveInfo").textContent = "正在使用：" + model + (host ? " · " + host : "");
+  $("#effectiveInfo").textContent = tl("正在使用：") + model + (host ? " · " + host : "");
 }
 
 function renderUsage(usage) {
@@ -361,7 +338,7 @@ async function persist(showHint) {
   await chrome.storage.local.set({ butea_settings: s });
   if (showHint) {
     const el = $("#saveHint");
-    if (el) el.textContent = "已自动保存 " + new Date().toLocaleTimeString();
+    if (el) el.textContent = tl("已自动保存 ") + new Date().toLocaleTimeString();
   }
   return s;
 }
@@ -375,8 +352,8 @@ async function save() {
   clearTimeout(saveTimer);
   const s = await persist(false);
   const el = $("#saveHint");
-  if (el) el.textContent = "已保存 " + new Date().toLocaleTimeString();
-  toast(s.apiKey ? "已保存" : "已保存，但还没有填 Key");
+  if (el) el.textContent = tl("已保存 ") + new Date().toLocaleTimeString();
+  toast(s.apiKey ? tl("已保存") : tl("已保存，但还没有填 Key"));
 }
 
 let toastTimer;
@@ -400,7 +377,6 @@ function setProvider(provider) {
   $("#localStatus").textContent = "";
   $("#localHelp").hidden = true;
   localModels = [];
-  connState = "idle";
   renderUI();
 }
 
@@ -456,7 +432,7 @@ $("#detectBtn").addEventListener("click", () => probeLocal(true));
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-copy]");
   if (!b) return;
-  navigator.clipboard.writeText(b.parentElement.querySelector("code").textContent).then(() => toast("已复制"));
+  navigator.clipboard.writeText(b.parentElement.querySelector("code").textContent).then(() => toast(tl("已复制")));
 });
 
 $("#exportBtn").addEventListener("click", async () => {
@@ -474,12 +450,12 @@ $("#importFile").addEventListener("change", async (e) => {
   if (!file) return;
   let s = null;
   try { s = JSON.parse(await file.text()); } catch (_) {}
-  if (!s || typeof s !== "object" || !s.provider) return toast("这不是 Transleaf 的设置文件");
+  if (!s || typeof s !== "object" || !s.provider) return toast(tl("这不是 Transleaf 的设置文件"));
   s = Object.assign({}, DEFAULTS, s);
   await chrome.storage.local.set({ butea_settings: s });
   applyForm(s);
   probeLocal(false);
-  toast("设置已导入");
+  toast(tl("设置已导入"));
 });
 
 $("#modeSeg").addEventListener("click", async (e) => {
@@ -508,7 +484,7 @@ function bindToggle(btnId, selectId) {
 bindToggle("#autoToggle", "#autoTranslate");
 bindToggle("#selectionToggle", "#selectionEnabled");
 
-["#model", "#baseUrl", "#targetLang"].forEach((sel) => {
+["#model", "#baseUrl", "#targetLang", "#uiLang"].forEach((sel) => {
   const el = $(sel);
   if (!el) return;
   el.addEventListener("input", () => { renderEffective(); scheduleSave(); });
@@ -517,14 +493,10 @@ bindToggle("#selectionToggle", "#selectionEnabled");
 
 // 粘贴 Key 后即使不点保存/不失焦，也会在 800ms 后自动写入
 $("#apiKey").addEventListener("input", () => {
-  connState = "idle";
-  renderPill();
   renderEffective();
   scheduleSave(800);
 });
 $("#apiKey").addEventListener("change", () => {
-  connState = "idle";
-  renderPill();
   scheduleSave(0);
 });
 
@@ -548,12 +520,11 @@ $("#saveBtn").addEventListener("click", saveAndTest);
 
 $("#clearKey").addEventListener("click", async () => {
   $("#apiKey").value = "";
-  connState = "idle";
   await chrome.storage.local.set({ butea_settings: Object.assign(readForm(), { apiKey: "" }) });
   $("#testStatus").textContent = "";
   $("#testStatus").className = "status";
   renderUI();
-  toast("已清除本机保存的 Key");
+  toast(tl("已清除本机保存的 Key"));
 });
 
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || "");

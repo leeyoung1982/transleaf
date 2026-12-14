@@ -25,7 +25,7 @@ await send('Emulation.setDeviceMetricsOverride', { width: 1000, height: 800, dev
 const loaded = new Promise((res) => { const h = (e) => { const m = JSON.parse(e.data); if (m.method === 'Page.loadEventFired' && m.sessionId === S) { ws.removeEventListener('message', h); res(); } }; ws.addEventListener('message', h); });
 await send('Page.navigate', { url: 'http://127.0.0.1:8787/heavy' }, S); await loaded; await new Promise((r) => setTimeout(r, 300));
 await ev(fs.readFileSync(process.cwd() + '/stub.js', 'utf8'));
-await ev(fs.readFileSync(process.cwd() + '/../extension/content.js', 'utf8'));
+await ev(("Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});\n" + fs.readFileSync(process.cwd() + '/../extension/i18n.js', 'utf8') + '\n' + fs.readFileSync(process.cwd() + '/../extension/content.js', 'utf8')));
 const r = await ev(`(async () => {
   const samples = [];
   let count = 0;

@@ -30,7 +30,7 @@ await send('Page.navigate',{url:'http://127.0.0.1:8787/article?s=1'},S);
 await loaded; await wait(300);
 
 const stub = fs.readFileSync(process.cwd()+'/stub.js','utf8');
-const content = fs.readFileSync(process.cwd()+'/../extension/content.js','utf8');
+const content = ("Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});\n" + fs.readFileSync(process.cwd() + '/../extension/i18n.js', 'utf8') + '\n' + fs.readFileSync(process.cwd()+'/../extension/content.js','utf8'));
 await ev(stub); await ev(content);
 
 const results=[]; const check=(n,ok,d)=>{ results.push({n,ok}); console.log((ok?'PASS ':'FAIL ')+n+(d?'  → '+d:'')); };

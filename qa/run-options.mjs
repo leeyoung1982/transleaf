@@ -27,7 +27,7 @@ const ev = async (e) => { const r = await send('Runtime.evaluate',{expression:e,
 const wait = (ms)=>new Promise(r=>setTimeout(r,ms));
 
 // 在文档脚本之前装 chrome.* 桩
-await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});(() => {
   const seed = { butea_settings: {
     provider: 'local-hy', apiKey: '', model: 'hy-mt3-30b-a3b', baseUrl: 'http://127.0.0.1:8787/v1',
     targetLang: '简体中文', mode: 'bilingual', autoTranslate: false, selectionEnabled: true, siteAuto: {},

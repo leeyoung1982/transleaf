@@ -75,7 +75,7 @@ const p = startChrome(PROF);
 const t = await connect(p);
 
 const stub = fs.readFileSync(process.cwd() + '/stub.js', 'utf8');
-const content = fs.readFileSync(process.cwd() + '/../extension/content.js', 'utf8');
+const content = ("Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});\n" + fs.readFileSync(process.cwd() + '/../extension/i18n.js', 'utf8') + '\n' + fs.readFileSync(process.cwd() + '/../extension/content.js', 'utf8'));
 const RUN = 'r' + Date.now();
 
 await t.vp(1100, 1000);

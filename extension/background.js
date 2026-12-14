@@ -1,13 +1,14 @@
 /* Butea Translate — background service worker (MV3)
  * 所有模型请求都在这里发出：扩展的 host_permissions 让它不受页面 CORS 限制。
  */
+if (typeof tl === "undefined") importScripts("i18n/en.js", "i18n/zh-TW.js", "i18n/ja.js", "i18n/ko.js", "i18n/es.js", "i18n/de.js", "i18n/fr.js", "i18n/pt.js", "i18n/ru.js", "i18n.js");
 
 const DEFAULTS = {
   provider: "qwen-mt-cn",
   apiKey: "",
   model: "qwen-mt-flash",
   baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-  targetLang: "简体中文",
+  targetLang: tlDefaultTarget(),
   mode: "bilingual",
   autoTranslate: false,
   selectionEnabled: true,
@@ -31,12 +32,6 @@ const PRESETS = {
   "ollama": { model: "qwen3:8b", url: "http://localhost:11434/v1" },
 };
 
-const QWEN_TARGET = {
-  "简体中文": "Chinese",
-  "繁體中文": "Traditional Chinese",
-  "English": "English",
-  "日本語": "Japanese",
-};
 
 /* ---------------- settings ---------------- */
 async function getSettings() {
@@ -105,7 +100,7 @@ chrome.runtime.onConnect.addListener((port) => {
           const s = await getSettings();
           let host = s.baseUrl || "";
           try { host = new URL(s.baseUrl).host; } catch (_) {}
-          meta = "\n（模型：" + (s.model || "?") + " @ " + host + "）";
+          meta = tl("\n（模型：{0} @ {1}）", s.model || "?", host);
           chrome.storage.local.set({
             butea_last_error: {
               message: explainError(e),
@@ -275,7 +270,7 @@ async function runSelection(port, msg, ctx) {
   const text = String(msg.text || "").trim().slice(0, 3000);
   if (!text) throw new Error("EMPTY_TRANSLATION");
 
-  const target = msg.targetLang || settings.targetLang || "简体中文";
+  const target = msg.targetLang || settings.targetLang || tlDefaultTarget();
   const keyFor = (p) => cacheKey("sel|" + text, target, p.model, p.provider);
 
   if (usableProfile(primary)) {
@@ -303,7 +298,7 @@ async function runSelection(port, msg, ctx) {
     await retryRateLimit(async () => {
       acc = "";
       if (isQwenMT(profile)) {
-        await callQwen(profile, text, QWEN_TARGET[target] || target, onDelta, ctx.signal, SELECTION_TIMEOUT_MS);
+        await callQwen(profile, text, tlLangName(target), onDelta, ctx.signal, SELECTION_TIMEOUT_MS);
       } else {
         await callGeneral(profile, selectionPrompt(target), text, onDelta, ctx.signal, SELECTION_TIMEOUT_MS);
       }
@@ -324,8 +319,8 @@ async function runSelection(port, msg, ctx) {
     post(port, {
       type: "notice",
       text: primaryUsable
-        ? "本地模型刚失败过，这次直接用备选：" + priceFor(fallback).label
-        : "主模型未配置，使用备选：" + priceFor(fallback).label,
+        ? tl("本地模型刚失败过，这次直接用备选：{0}", priceFor(fallback).label)
+        : tl("主模型未配置，使用备选：{0}", priceFor(fallback).label),
     });
     await tryOnce(fallback);
   } else {
@@ -340,7 +335,7 @@ async function runSelection(port, msg, ctx) {
       fellBack = true;
       console.warn("[Butea] 划词主模型失败，切备选：", e && e.message);
       post(port, { type: "reset" });   // 主模型可能已经吐了一半，先清空再重来
-      post(port, { type: "notice", text: "主模型失败，已切换到备选：" + priceFor(fallback).label });
+      post(port, { type: "notice", text: tl("主模型失败，已切换到备选：{0}", priceFor(fallback).label) });
       await tryOnce(fallback);
     }
   }
@@ -368,7 +363,7 @@ async function runSelection(port, msg, ctx) {
 
 function selectionPrompt(target) {
   return [
-    "You are a professional translator. Translate the user's text into " + target + ".",
+    "You are a professional translator. Translate the user's text into " + tlLangPrompt(target) + ". Detect the source language yourself.",
     "Output only the translation. No quotes, labels, explanations or markdown.",
     "Preserve the tone, names, numbers, code and URLs.",
   ].join("\n");
@@ -383,7 +378,7 @@ async function runSession(port, msg, ctx) {
 
   if (!usableProfile(primary) && !canFallback) throw new Error("NO_KEY");
 
-  const target = msg.targetLang || settings.targetLang || "简体中文";
+  const target = msg.targetLang || settings.targetLang || tlDefaultTarget();
   const texts = (msg.texts || []).filter((t) => typeof t === "string" && t.trim());
   if (!texts.length) {
     post(port, { type: "done", stats: { translated: 0, cached: 0, cost: 0, inTok: 0, outTok: 0 } });
@@ -458,7 +453,7 @@ async function runSession(port, msg, ctx) {
       });
       if (todo.length) {
         used = "fallback";
-        notice = "主模型失败，已切换到备选：" + priceFor(fallback).label;
+        notice = tl("主模型失败，已切换到备选：{0}", priceFor(fallback).label);
         post(port, { type: "notice", text: notice });
         await runProvider(fallback, todo, target, paced, ctx, usage);
       }
@@ -466,7 +461,7 @@ async function runSession(port, msg, ctx) {
   } else if (pending.length && !primaryUsable && canFallback) {
     // 主模型没配 Key，直接走备选
     used = "fallback";
-    notice = "主模型未配置，使用备选：" + priceFor(fallback).label;
+    notice = tl("主模型未配置，使用备选：{0}", priceFor(fallback).label);
     post(port, { type: "notice", text: notice });
     const fbKeys = pending.map((it) => cacheKey(it.text, target, fallback.model, fallback.provider));
     const fbCached = await cacheGetMany(fbKeys);
@@ -504,7 +499,7 @@ function isQwenMT(s) {
 }
 
 async function runQwen(settings, pending, target, port, ctx, usage, price) {
-  const targetName = QWEN_TARGET[target] || target;
+  const targetName = tlLangName(target);
 
   // Qwen-MT 没有 JSONL，但会保留空行：把 3–5 段合成一次请求，降低 RPM 压力。
   const batches = [];
@@ -708,7 +703,7 @@ async function callQwenInner(settings, text, targetName, onDelta, link) {
 
 /* ---------------- General LLM adapter (JSONL batch) ---------------- */
 function localPrompt(target) {
-  return "You are a professional translator. Translate the user's text into " + target +
+  return "You are a professional translator. Translate the user's text into " + tlLangPrompt(target) +
     ". Output ONLY the translation, with no explanations, quotes, or extra text. Preserve line breaks.";
 }
 
@@ -970,12 +965,12 @@ async function readSSE(res, onEvent) {
 /* ---------------- prompt / urls ---------------- */
 function systemPrompt(target) {
   return [
-    "You are a professional translator. Translate each numbered source line into " + target + ".",
+    "You are a professional translator. Translate each numbered source line into " + tlLangPrompt(target) + ". The source may be in any language.",
     "Rules:",
     "- Preserve meaning, tone, names, numbers, code identifiers and URLs.",
     "- Do not add explanations, notes or quotes.",
     "- Keep the same register as the source.",
-    "- If a line is already in " + target + ", return it unchanged.",
+    "- If a line is already in " + tlLangPrompt(target) + ", return it unchanged.",
     '- Output EXACTLY one JSON object per line: {"i":<number>,"t":"<translation>"}',
     "- No markdown fences, no JSON array, no extra text.",
     "- Translate every line.",
@@ -997,7 +992,7 @@ function normalizeMessagesUrl(base) {
 
 /* ---------------- cost ---------------- */
 function priceFor(s) {
-  if (s.provider === "local-hy") return { in: 0, out: 0, label: ((s.model || "").split("/").pop() || "本地模型") + "（本地）" };
+  if (s.provider === "local-hy") return { in: 0, out: 0, label: ((s.model || "").split("/").pop() || tl("本地模型")) + tl("（本地）") };
   const m = (s.model || "").toLowerCase();
   if (m.indexOf("qwen-mt") >= 0) {
     const intl = /qwencloudapi|dashscope-intl/.test(s.baseUrl || "");
@@ -1162,31 +1157,31 @@ class ApiError extends Error {
 }
 
 function explainError(e) {
-  if (!e) return "未知错误";
-  if (e.name === "AbortError") return "已取消";
-  if (e.message === "NO_KEY") return "还没有配置 API Key：点扩展图标 → 设置，填一个 Key。";
-  if (e.message === "NO_STREAM") return "服务商没有返回流式响应。";
-  if (e.message === "QWEN_EMPTY") return "Qwen-MT 返回为空：检查模型名与 target_lang。";
-  if (e.message === "EMPTY_TRANSLATION") return "翻译结果为空：换一段文字，或换模型试试。";
+  if (!e) return tl("未知错误");
+  if (e.name === "AbortError") return tl("已取消");
+  if (e.message === "NO_KEY") return tl("还没有配置 API Key：点扩展图标 → 设置，填一个 Key。");
+  if (e.message === "NO_STREAM") return tl("服务商没有返回流式响应。");
+  if (e.message === "QWEN_EMPTY") return tl("Qwen-MT 返回为空：检查模型名与 target_lang。");
+  if (e.message === "EMPTY_TRANSLATION") return tl("翻译结果为空：换一段文字，或换模型试试。");
   if (e.message === "TIMEOUT") {
     const sec = Math.round((e.timeoutMs || REQUEST_TIMEOUT_MS) / 1000);
-    return "请求超时：模型 " + sec + " 秒没有响应，已放弃这一段。检查网络/本地服务，或换模型试试。";
+    return tl("请求超时：模型 {0} 秒没有响应，已放弃这一段。检查网络/本地服务，或换模型试试。", sec);
   }
-  if (e.message === "LOCAL_DOWN") return "本地模型刚刚失败过，已暂时跳过（60 秒后自动重试）。";
-  if (e.message === "NOT_JSONL") return "模型没有按约定返回 JSONL：换 DeepSeek/GPT，或改用 Qwen-MT 预设。";
-  if (e.message === "PARTIAL_JSONL") return "模型只返回了部分段落：成功的已保留，其余交给备选；没有备选请重试一次。";
-  if (e.message === "NETWORK") return "网络失败：检查 Base URL、代理或网络。";
-  if (e.message && e.message.indexOf("NETWORK:") === 0) return "网络失败（" + e.message.slice(8) + "）：检查 Base URL、代理或网络。";
+  if (e.message === "LOCAL_DOWN") return tl("本地模型刚刚失败过，已暂时跳过（60 秒后自动重试）。");
+  if (e.message === "NOT_JSONL") return tl("模型没有按约定返回 JSONL：换 DeepSeek/GPT，或改用 Qwen-MT 预设。");
+  if (e.message === "PARTIAL_JSONL") return tl("模型只返回了部分段落：成功的已保留，其余交给备选；没有备选请重试一次。");
+  if (e.message === "NETWORK") return tl("网络失败：检查 Base URL、代理或网络。");
+  if (e.message && e.message.indexOf("NETWORK:") === 0) return tl("网络失败（{0}）：检查 Base URL、代理或网络。", e.message.slice(8));
   if (e instanceof ApiError) {
-    if (e.status === 401) return "401：Key 无效，或与 Base URL 不属于同一平台/地域。";
-    if (e.status === 403) return "403：无权限，或服务商禁止该调用方式。";
-    if (e.status === 404) return "404：Base URL 或模型名不对（检查 /v1 路径）。";
+    if (e.status === 401) return tl("401：Key 无效，或与 Base URL 不属于同一平台/地域。");
+    if (e.status === 403) return tl("403：无权限，或服务商禁止该调用方式。");
+    if (e.status === 404) return tl("404：Base URL 或模型名不对（检查 /v1 路径）。");
     if (e.status === 429) {
       let code = "";
       try { code = JSON.parse(e.body || "{}").error?.code || ""; } catch (_) {}
-      return "429：请求太快或额度不足" + (code ? "（" + code + "）" : "") + "。已自动重试；仍失败请等几秒，或检查余额/免费额度。";
+      return tl("429：请求太快或额度不足{0}。已自动重试；仍失败请等几秒，或检查余额/免费额度。", code ? tl("（{0}）", code) : "");
     }
-    if (e.status >= 500) return e.status + "：服务商异常，稍后重试。";
+    if (e.status >= 500) return e.status + tl("：服务商异常，稍后重试。");
     return e.status + "：" + (e.body || "").slice(0, 160);
   }
   return e.message || String(e);

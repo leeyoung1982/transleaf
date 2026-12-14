@@ -23,13 +23,13 @@ const ev = async (e) => { const r = await send('Runtime.evaluate',{expression:e,
 const wait = (ms)=>new Promise(r=>setTimeout(r,ms));
 const mouse = (type,x,y)=>send('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1},S);
 const stub = fs.readFileSync(process.cwd()+'/stub.js','utf8');
-const content = fs.readFileSync(process.cwd()+'/../extension/content.js','utf8');
+const content = ("Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});\n" + fs.readFileSync(process.cwd() + '/../extension/i18n.js', 'utf8') + '\n' + fs.readFileSync(process.cwd()+'/../extension/content.js','utf8'));
 await send('Emulation.setDeviceMetricsOverride',{width:1000,height:700,deviceScaleFactor:1,mobile:false},S);
 const loaded = new Promise(res=>{ const h=(e)=>{ const m=JSON.parse(e.data); if(m.method==='Page.loadEventFired'&&m.sessionId===S){ ws.removeEventListener('message',h); res(); } }; ws.addEventListener('message',h); });
 await send('Page.navigate',{url:'http://127.0.0.1:8787/editor?e=' + Date.now()},S);
 await loaded; await wait(250);
 await ev(fs.readFileSync(process.cwd()+'/stub.js','utf8'));
-await ev(fs.readFileSync(process.cwd()+'/../extension/content.js','utf8'));
+await ev(("Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});\n" + fs.readFileSync(process.cwd() + '/../extension/i18n.js', 'utf8') + '\n' + fs.readFileSync(process.cwd()+'/../extension/content.js','utf8')));
 
 const results=[]; const check=(n,ok,d)=>{ results.push({n,ok}); console.log((ok?'PASS ':'FAIL ')+n+(d?'  → '+d:'')); };
 

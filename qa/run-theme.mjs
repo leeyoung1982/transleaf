@@ -26,8 +26,10 @@ await send('Page.enable',{},S); await send('Runtime.enable',{},S);
 const ev = async (e) => { const r = await send('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true,userGesture:true},S); if(r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0,400)); return r.result.value; };
 const wait = (ms)=>new Promise(r=>setTimeout(r,ms));
 await send('Emulation.setDeviceMetricsOverride',{width:1000,height:800,deviceScaleFactor:1,mobile:false},S);
+// 系统切到深色时无头浏览器会跟着变，固定成浅色，结果才不随时间变化
+await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]},S);
 const stub = fs.readFileSync(process.cwd()+'/stub.js','utf8');
-const content = fs.readFileSync(process.cwd()+'/../extension/content.js','utf8');
+const content = ("Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});\n" + fs.readFileSync(process.cwd() + '/../extension/i18n.js', 'utf8') + '\n' + fs.readFileSync(process.cwd()+'/../extension/content.js','utf8'));
 const nav = async (url) => { const loaded = new Promise(res=>{ const h=(e)=>{ const m=JSON.parse(e.data); if(m.method==='Page.loadEventFired'&&m.sessionId===S){ ws.removeEventListener('message',h); res(); } }; ws.addEventListener('message',h); }); await send('Page.navigate',{url},S); await loaded; await wait(250); };
 
 const results=[]; const check=(n,ok,d)=>{ results.push({n,ok}); console.log((ok?'PASS ':'FAIL ')+n+(d?'  → '+d:'')); };

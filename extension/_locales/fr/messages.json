@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Transleaf – Traducteur bilingue IA"
+  },
+  "extDesc": {
+    "message": "Traduction IA avec votre clé API : pages web bilingues, sélection de texte, posts X, traduction auto par site, lecteur PDF avec OCR."
+  },
+  "cmdToggle": {
+    "message": "Traduire / restaurer la page"
+  }
+}

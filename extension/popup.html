@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-tl-page>
 <head>
   <meta charset="UTF-8" />
   <link rel="stylesheet" href="ui.css" />
@@ -30,12 +30,7 @@
     <div class="group" id="optionsGroup">
       <div class="row">
         <label for="targetLang">译成</label>
-        <select id="targetLang">
-          <option>简体中文</option>
-          <option>繁體中文</option>
-          <option>English</option>
-          <option>日本語</option>
-        </select>
+        <select id="targetLang" data-tl-langs></select>
       </div>
       <div class="row">
         <span>显示</span>
@@ -63,6 +58,16 @@
     <button class="menu-link" id="modelSettings" type="button">在设置里管理服务…</button>
   </div>
 
+  <script src="i18n/en.js"></script>
+  <script src="i18n/zh-TW.js"></script>
+  <script src="i18n/ja.js"></script>
+  <script src="i18n/ko.js"></script>
+  <script src="i18n/es.js"></script>
+  <script src="i18n/de.js"></script>
+  <script src="i18n/fr.js"></script>
+  <script src="i18n/pt.js"></script>
+  <script src="i18n/ru.js"></script>
+  <script src="i18n.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

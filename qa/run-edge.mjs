@@ -26,7 +26,7 @@ const nav = async (url) => { const loaded = new Promise(res=>{ const h=(e)=>{ co
 
 await send('Emulation.setDeviceMetricsOverride',{width:1100,height:900,deviceScaleFactor:1,mobile:false},S);
 const stub = fs.readFileSync(process.cwd()+'/stub.js','utf8');
-const content = fs.readFileSync(process.cwd()+'/../extension/content.js','utf8');
+const content = ("Object.defineProperty(navigator,'language',{get:()=>'zh-CN',configurable:true});\n" + fs.readFileSync(process.cwd() + '/../extension/i18n.js', 'utf8') + '\n' + fs.readFileSync(process.cwd()+'/../extension/content.js','utf8'));
 
 // ---- A. div 布局页面 ----
 await nav('http://127.0.0.1:8787/divs?t=' + Date.now());

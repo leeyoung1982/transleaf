@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Transleaf – AI 双语翻译"
+  },
+  "extDesc": {
+    "message": "BYOK AI 文本翻译层：网页双语、划词、X 推文、站点自动翻译、PDF 双语阅读与扫描件 OCR，支持本地模型。"
+  },
+  "cmdToggle": {
+    "message": "翻译 / 还原当前页面"
+  }
+}
