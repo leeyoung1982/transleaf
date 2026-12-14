@@ -53,21 +53,20 @@
     return r.width > 0 && r.height > 0;
   }
 
+  // 没有足够线索的短句（按钮、标题）按整页的语言来判断；10 秒内复用结果
+  let pageLangAt = 0, pageLangVal = "";
+  function pageLang() {
+    if (Date.now() - pageLangAt < 10000) return pageLangVal;
+    pageLangAt = Date.now();
+    let sample = "";
+    const ps = document.querySelectorAll("p");
+    for (let i = 0; i < ps.length && sample.length < 4000; i++) sample += " " + ps[i].textContent;
+    pageLangVal = tlDetectLatin(sample) || (document.documentElement.lang || "").toLowerCase().split("-")[0];
+    return pageLangVal;
+  }
+
   function isTargetText(text, target) {
-    if (target === "简体中文" || target === "繁體中文") {
-      const han = (text.match(/[\u4e00-\u9fff]/g) || []).length;
-      const kana = (text.match(/[\u3040-\u30ff]/g) || []).length;
-      if (han / text.length > 0.5 && kana / text.length < 0.05) return true;
-    }
-    if (target === "English") {
-      const latin = (text.match(/[A-Za-z]/g) || []).length;
-      if (latin / text.length > 0.8) return true;
-    }
-    if (target === "日本語") {
-      const kana = (text.match(/[\u3040-\u30ff]/g) || []).length;
-      if (kana / text.length > 0.2) return true;
-    }
-    return false;
+    return tlIsTarget(text, target, pageLang);
   }
 
   function isXPlatform() {
@@ -186,7 +185,7 @@
     if (el.closest(".butea-host")) return false;
     if ((!adapter || usingFallback) && el.querySelector(SELECTOR)) return false;
     if (text.length < 2) return false;
-    if (!/[A-Za-z\u00C0-\u024F\u0400-\u04FF\u3040-\u30ff\uac00-\ud7af\u4e00-\u9fff]/.test(text)) return false;
+    if (!/\p{L}/u.test(text)) return false;
     if (isTargetText(text, target)) return false;
     return true;
   }
@@ -302,7 +301,7 @@
 
       const text = (el.innerText || "").replace(/\s+/g, " ").trim();
       if (text.length < 2) return;
-      if (!/[A-Za-z\u00C0-\u024F\u0400-\u04FF\u3040-\u30ff\uac00-\ud7af\u4e00-\u9fff]/.test(text)) return;
+      if (!/\p{L}/u.test(text)) return;
       if (isTargetText(text, target)) return;
 
       const hash = textHash(text);
@@ -422,6 +421,34 @@
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
 
+  // 有些页面（如 Google 搜索结果）把容器翻转、再把每个子元素翻回来以调换顺序；
+  // 我们插入的译文没有被翻回来，会倒着显示，这里按祖先的累计翻转补偿。
+  const flipCache = new WeakMap();
+  function flipOf(el) {
+    if (!el || el === document.documentElement) return [1, 1];
+    let f = flipCache.get(el);
+    if (f) return f;
+    f = flipOf(el.parentElement).slice();
+    try {
+      const m = /^matrix(3d)?\(([^)]+)\)/.exec(getComputedStyle(el).transform);
+      if (m) {
+        const v = m[2].split(",").map(Number);
+        if (v[0] < 0) f[0] = -f[0];
+        if (v[m[1] ? 5 : 3] < 0) f[1] = -f[1];
+      }
+    } catch (_) {}
+    flipCache.set(el, f);
+    return f;
+  }
+  function unflip(host) {
+    const [sx, sy] = flipOf(host.parentElement);
+    if (sx > 0 && sy > 0) return;
+    host.style.transform = `scale(${sx}, ${sy})`;
+    // 上下翻转的容器里视觉顺序也是反的：挪到原文前面，译文才会显示在原文下方
+    const prev = host.previousElementSibling;
+    if (sy < 0 && prev) prev.insertAdjacentElement("beforebegin", host);
+  }
+
   function createHost(item, index) {
     const host = document.createElement("div");
     host.className = "butea-host";
@@ -450,6 +477,7 @@
       box.className = "box pending" + (k > 0 ? " chunk" : "");
       const txt = document.createElement("span");
       txt.className = "txt";
+      txt.dir = "auto";
       box.appendChild(txt);
       shadow.appendChild(box);
       slots.push({ box, txt });
@@ -465,6 +493,7 @@
       wrapChildren(item.el);
       item.el.appendChild(host);
     } else item.el.insertAdjacentElement("afterend", host);
+    unflip(host);
 
     item.el.__buteaHost = host;
     item.el.__buteaSlots = slots;
@@ -507,6 +536,7 @@
       box.className = "box pending chunk";
       const txt = document.createElement("span");
       txt.className = "txt";
+      txt.dir = "auto";
       box.appendChild(txt);
       shadow.appendChild(box);
       slots[item.chunkIndex] = { box, txt };
@@ -767,7 +797,7 @@
   }
 
   function placePill(host, rect) {
-    const w = tlLang === "zh" ? 72 : 104, h = 28;
+    const w = /^(zh|ja|ko)/.test(tlLang) ? 72 : 112, h = 28;
     let left = rect.left + rect.width / 2 - w / 2;
     let top = rect.bottom + 8;
     if (top + h > window.innerHeight - 8) top = rect.top - h - 8;
@@ -841,6 +871,7 @@
     closeBtn.title = tl("关闭");
 
     const body = selEl("div", "body pending");
+    body.dir = "auto";
     const foot = selEl("div", "foot");
     const footStatus = selEl("span", "", tl("翻译中…"));
     const footModel = selEl("span", "srcmodel", "");

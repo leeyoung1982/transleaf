@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Transleaf – Zweisprachiger KI-Übersetzer"
+  },
+  "extDesc": {
+    "message": "KI-Übersetzung mit eigenem API-Schlüssel: zweisprachige Webseiten, Textauswahl, X-Beiträge und zweisprachiger PDF-Reader mit OCR."
+  },
+  "cmdToggle": {
+    "message": "Aktuelle Seite übersetzen / wiederherstellen"
+  }
+}

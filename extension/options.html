@@ -25,7 +25,7 @@
       </div>
 
       <div id="pathMt" class="path-note">
-        使用<b>通义千问 Qwen-MT</b>。它是专门为翻译训练的模型，比通用大模型便宜，速度也更快，翻译一篇长文章通常不到一分钱。
+        <b>通义千问 Qwen-MT</b> 是专门为翻译训练的模型，比通用大模型便宜，速度也更快，翻译一篇长文章通常不到一分钱。
       </div>
 
       <div id="pathLlm" hidden>
@@ -40,7 +40,7 @@
 
       <div id="pathLocal" hidden>
         <ol class="steps">
-          <li>安装 <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a>，并保持它在运行。</li>
+          <li><a href="https://ollama.com/download" target="_blank" rel="noopener">安装 Ollama</a>，并保持它在运行。</li>
           <li>在终端里下载一个翻译模型（二选一即可）：
             <div class="cmd"><span>腾讯 Hy-MT2 1.8B · 体积小，普通电脑可用</span><code>ollama pull hf.co/tencent/Hy-MT2-1.8B-GGUF:Q4_K_M</code><button class="ghost" type="button" data-copy>复制</button></div>
             <div class="cmd"><span>Google TranslateGemma 12B · 质量更高，建议 16GB 以上内存</span><code>ollama pull MedAIBase/TranslateGemma:12b</code><button class="ghost" type="button" data-copy>复制</button></div>
@@ -85,11 +85,19 @@
       <div class="group">
         <div class="row">
           <label for="targetLang">译成</label>
-          <select id="targetLang">
-            <option>简体中文</option>
-            <option>繁體中文</option>
-            <option>English</option>
-            <option>日本語</option>
+          <select id="targetLang" data-tl-langs></select>
+        </div>
+        <div class="row">
+          <label for="uiLang">界面语言</label>
+          <select id="uiLang">
+            <option value="">跟随浏览器</option>
+            <option value="zh">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+            <option value="en">English</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="es">Español</option>
+            <option value="de">Deutsch</option>
           </select>
         </div>
         <div class="row">
@@ -212,6 +220,12 @@
   </div>
 
   <div class="toast" id="toast">已保存</div>
+  <script src="i18n/en.js"></script>
+  <script src="i18n/zh-TW.js"></script>
+  <script src="i18n/ja.js"></script>
+  <script src="i18n/ko.js"></script>
+  <script src="i18n/es.js"></script>
+  <script src="i18n/de.js"></script>
   <script src="i18n.js"></script>
   <script src="options.js"></script>
 </body>

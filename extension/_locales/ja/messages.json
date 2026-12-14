@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Transleaf – AI 対訳翻訳"
+  },
+  "extDesc": {
+    "message": "自分の API キーで使う AI 翻訳：ウェブページの対訳表示、選択翻訳、X の投稿、サイトごとの自動翻訳、OCR 付き対訳 PDF リーダー。"
+  },
+  "cmdToggle": {
+    "message": "現在のページを翻訳 / 元に戻す"
+  }
+}

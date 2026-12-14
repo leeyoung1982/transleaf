@@ -159,6 +159,7 @@ function readForm() {
     model: $("#model").value.trim(),
     baseUrl: fixBaseUrl($("#baseUrl").value),
     targetLang: $("#targetLang").value,
+    uiLang: $("#uiLang").value,
     mode: $("#mode").value,
     autoTranslate: $("#autoTranslate").value === "true",
     selectionEnabled: $("#selectionEnabled").value === "true",
@@ -253,6 +254,7 @@ function applyForm(s) {
   $("#model").value = s.model || "";
   $("#baseUrl").value = s.baseUrl || "";
   $("#targetLang").value = s.targetLang || tlDefaultTarget();
+  $("#uiLang").value = s.uiLang || "";
   $("#mode").value = s.mode === "hover" || s.mode === "translation" ? s.mode : "bilingual";
   $("#autoTranslate").value = String(!!s.autoTranslate);
   $("#selectionEnabled").value = String(s.selectionEnabled !== false);
@@ -508,7 +510,7 @@ function bindToggle(btnId, selectId) {
 bindToggle("#autoToggle", "#autoTranslate");
 bindToggle("#selectionToggle", "#selectionEnabled");
 
-["#model", "#baseUrl", "#targetLang"].forEach((sel) => {
+["#model", "#baseUrl", "#targetLang", "#uiLang"].forEach((sel) => {
   const el = $(sel);
   if (!el) return;
   el.addEventListener("input", () => { renderEffective(); scheduleSave(); });

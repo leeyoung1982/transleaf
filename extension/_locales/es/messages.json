@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Transleaf – Traductor bilingüe con IA"
+  },
+  "extDesc": {
+    "message": "Traducción con IA y tu propia clave: páginas web bilingües, selección de texto, publicaciones de X y lector de PDF bilingüe con OCR."
+  },
+  "cmdToggle": {
+    "message": "Traducir / restaurar la página actual"
+  }
+}

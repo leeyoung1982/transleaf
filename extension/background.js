@@ -1,7 +1,7 @@
 /* Butea Translate — background service worker (MV3)
  * 所有模型请求都在这里发出：扩展的 host_permissions 让它不受页面 CORS 限制。
  */
-if (typeof tl === "undefined") importScripts("i18n.js");
+if (typeof tl === "undefined") importScripts("i18n/en.js", "i18n/zh-TW.js", "i18n/ja.js", "i18n/ko.js", "i18n/es.js", "i18n/de.js", "i18n.js");
 
 const DEFAULTS = {
   provider: "qwen-mt-cn",
@@ -32,12 +32,6 @@ const PRESETS = {
   "ollama": { model: "qwen3:8b", url: "http://localhost:11434/v1" },
 };
 
-const QWEN_TARGET = {
-  "简体中文": "Chinese",
-  "繁體中文": "Traditional Chinese",
-  "English": "English",
-  "日本語": "Japanese",
-};
 
 /* ---------------- settings ---------------- */
 async function getSettings() {
@@ -304,7 +298,7 @@ async function runSelection(port, msg, ctx) {
     await retryRateLimit(async () => {
       acc = "";
       if (isQwenMT(profile)) {
-        await callQwen(profile, text, QWEN_TARGET[target] || target, onDelta, ctx.signal, SELECTION_TIMEOUT_MS);
+        await callQwen(profile, text, tlLangName(target), onDelta, ctx.signal, SELECTION_TIMEOUT_MS);
       } else {
         await callGeneral(profile, selectionPrompt(target), text, onDelta, ctx.signal, SELECTION_TIMEOUT_MS);
       }
@@ -369,7 +363,7 @@ async function runSelection(port, msg, ctx) {
 
 function selectionPrompt(target) {
   return [
-    "You are a professional translator. Translate the user's text into " + target + ".",
+    "You are a professional translator. Translate the user's text into " + tlLangPrompt(target) + ". Detect the source language yourself.",
     "Output only the translation. No quotes, labels, explanations or markdown.",
     "Preserve the tone, names, numbers, code and URLs.",
   ].join("\n");
@@ -505,7 +499,7 @@ function isQwenMT(s) {
 }
 
 async function runQwen(settings, pending, target, port, ctx, usage, price) {
-  const targetName = QWEN_TARGET[target] || target;
+  const targetName = tlLangName(target);
 
   // Qwen-MT 没有 JSONL，但会保留空行：把 3–5 段合成一次请求，降低 RPM 压力。
   const batches = [];
@@ -709,7 +703,7 @@ async function callQwenInner(settings, text, targetName, onDelta, link) {
 
 /* ---------------- General LLM adapter (JSONL batch) ---------------- */
 function localPrompt(target) {
-  return "You are a professional translator. Translate the user's text into " + target +
+  return "You are a professional translator. Translate the user's text into " + tlLangPrompt(target) +
     ". Output ONLY the translation, with no explanations, quotes, or extra text. Preserve line breaks.";
 }
 
@@ -971,12 +965,12 @@ async function readSSE(res, onEvent) {
 /* ---------------- prompt / urls ---------------- */
 function systemPrompt(target) {
   return [
-    "You are a professional translator. Translate each numbered source line into " + target + ".",
+    "You are a professional translator. Translate each numbered source line into " + tlLangPrompt(target) + ". The source may be in any language.",
     "Rules:",
     "- Preserve meaning, tone, names, numbers, code identifiers and URLs.",
     "- Do not add explanations, notes or quotes.",
     "- Keep the same register as the source.",
-    "- If a line is already in " + target + ", return it unchanged.",
+    "- If a line is already in " + tlLangPrompt(target) + ", return it unchanged.",
     '- Output EXACTLY one JSON object per line: {"i":<number>,"t":"<translation>"}',
     "- No markdown fences, no JSON array, no extra text.",
     "- Translate every line.",
