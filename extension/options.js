@@ -113,12 +113,10 @@ async function testConnection() {
   const s = readForm();
   const el = $("#testStatus");
   el.className = "status";
-  const fail = (msg) => { el.textContent = msg; connState = "idle"; renderPill(); };
+  const fail = (msg) => { el.textContent = msg; };
   if (!s.apiKey && !isLocal(s.provider)) return fail(tl("请先填入 Key"));
   if (isLocal(s.provider) && !s.model) return fail(tl("请先点「检测模型」并选一个模型"));
   el.textContent = tl("测试中…");
-  connState = "testing";
-  renderPill();
 
   const autoQwen = Object.keys(QWEN_NAMES).includes(s.provider) && s.baseUrl === PRESETS[s.provider].url;
   const r = autoQwen ? await probeQwen(s) : await probe(s);
@@ -129,7 +127,6 @@ async function testConnection() {
   }
   el.textContent = r.text;
   el.classList.add(r.ok ? "ok" : "err");
-  connState = r.ok ? "ok" : "err";
   renderUI();
 }
 
@@ -267,28 +264,7 @@ function applyForm(s) {
   if ($("#fallbackBaseUrl")) $("#fallbackBaseUrl").value = s.fallbackBaseUrl || "";
   if ($("#fallbackApiKey")) $("#fallbackApiKey").value = s.fallbackApiKey || "";
   currentSiteAuto = s.siteAuto && typeof s.siteAuto === "object" ? s.siteAuto : {};
-  connState = "idle";
   renderUI();
-}
-
-let connState = "idle";
-
-function setConn(text, cls) {
-  const pill = $("#connPill");
-  if (!pill) return;
-  pill.textContent = text;
-  pill.className = "status-pill" + (cls ? " " + cls : "");
-}
-
-function renderPill() {
-  const keyless = isLocal($("#provider").value);
-  if (keyless && connState === "idle") return setConn(tl("本地模型"), "");
-  const hasKey = !!$("#apiKey").value.trim();
-  if (!hasKey && !keyless) return setConn(tl("未连接"), "");
-  if (connState === "ok") return setConn(tl("已连接"), "ok");
-  if (connState === "err") return setConn(tl("连接失败"), "err");
-  if (connState === "testing") return setConn(tl("测试中…"), "");
-  return setConn(tl("尚未测试"), "");
 }
 
 function renderUI() {
@@ -338,7 +314,6 @@ function renderUI() {
     "anthropic": "https://console.anthropic.com/settings/keys",
     "gemini": "https://aistudio.google.com/app/apikey",
   }[provider] || "https://platform.qianwenai.com/";
-  renderPill();
   renderEffective();
 }
 
@@ -402,7 +377,6 @@ function setProvider(provider) {
   $("#localStatus").textContent = "";
   $("#localHelp").hidden = true;
   localModels = [];
-  connState = "idle";
   renderUI();
 }
 
@@ -519,14 +493,10 @@ bindToggle("#selectionToggle", "#selectionEnabled");
 
 // 粘贴 Key 后即使不点保存/不失焦，也会在 800ms 后自动写入
 $("#apiKey").addEventListener("input", () => {
-  connState = "idle";
-  renderPill();
   renderEffective();
   scheduleSave(800);
 });
 $("#apiKey").addEventListener("change", () => {
-  connState = "idle";
-  renderPill();
   scheduleSave(0);
 });
 
@@ -550,7 +520,6 @@ $("#saveBtn").addEventListener("click", saveAndTest);
 
 $("#clearKey").addEventListener("click", async () => {
   $("#apiKey").value = "";
-  connState = "idle";
   await chrome.storage.local.set({ butea_settings: Object.assign(readForm(), { apiKey: "" }) });
   $("#testStatus").textContent = "";
   $("#testStatus").className = "status";

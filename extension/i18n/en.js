@@ -53,10 +53,6 @@
   // ---- 设置页 ----
   "Transleaf · 设置": "Transleaf · Settings",
   "Transleaf 设置": "Transleaf Settings",
-  "未连接": "Not connected",
-  "已连接": "Connected",
-  "连接失败": "Connection failed",
-  "尚未测试": "Not tested yet",
   "测试中…": "Testing…",
   "连接翻译服务": "Connect a translation service",
   "Transleaf 用你自己的 API Key 直接调用翻译服务。Key 只保存在这台电脑上，不会经过 Butea 的服务器。": "Transleaf calls the translation service directly with your own API key. The key is stored only on this computer and never passes through Butea's servers.",
