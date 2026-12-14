@@ -691,7 +691,7 @@
     .pill {
       display: inline-flex; align-items: center; gap: 5px;
       border: 0; border-radius: 999px; background: #202426; color: #F3F0EA;
-      padding: 4px 11px 4px 5px; cursor: pointer; font-size: 12px; line-height: 1;
+      padding: 5px; cursor: pointer; font-size: 12px; line-height: 1;
       box-shadow: 0 8px 24px rgba(32, 36, 38, .28);
     }
     .pill .logo { width: 18px; height: 18px; display: block; border-radius: 5px; background: #F3F0EA; }
@@ -723,6 +723,10 @@
       cursor: pointer; padding: 2px 9px; border-radius: 7px; flex: none;
     }
     .foot button:hover { border-color: var(--muted); }
+    .foot select {
+      border: 1px solid var(--line); background: var(--el); color: var(--text); font: inherit; font-size: 12px;
+      cursor: pointer; padding: 2px 4px; border-radius: 7px; flex: none; max-width: 112px;
+    }
     @media (prefers-color-scheme: dark) {
       .card { --bg: #272C2F; --el: #2F3539; --line: #3A4146; --text: #F3F0EA; --muted: #A5AAAE; --bad: #FF9B8F; }
       .body.pending::after {
@@ -797,7 +801,7 @@
   }
 
   function placePill(host, rect) {
-    const w = /^(zh|ja|ko)/.test(tlLang) ? 72 : 112, h = 28;
+    const w = 28, h = 28;
     let left = rect.left + rect.width / 2 - w / 2;
     let top = rect.bottom + 8;
     if (top + h > window.innerHeight - 8) top = rect.top - h - 8;
@@ -829,7 +833,8 @@
     const pill = selEl("button", "pill");
     pill.type = "button";
     pill.innerHTML = SEL_ICON;
-    pill.appendChild(selEl("span", "label", tl("翻译")));
+    pill.title = tl("翻译");
+    pill.setAttribute("aria-label", tl("翻译"));
     pill.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -864,7 +869,11 @@
     rememberRange();
     const { host, shadow } = createSelHost();
     const card = selEl("div", "card");
-    const target = (state.settings && state.settings.targetLang) || tlDefaultTarget();
+    const langSel = selEl("select");
+    langSel.title = tl("译成");
+    langSel.setAttribute("aria-label", tl("译成"));
+    tlLangs.forEach((l) => langSel.add(new Option(l, l)));
+    langSel.value = (state.settings && state.settings.targetLang) || tlDefaultTarget();
     const copyBtn = selEl("button", "", tl("复制"));
     const closeBtn = selEl("button", "x", "✕");
     copyBtn.type = closeBtn.type = "button";
@@ -877,6 +886,7 @@
     const footModel = selEl("span", "srcmodel", "");
     foot.appendChild(footStatus);
     foot.appendChild(footModel);
+    foot.appendChild(langSel);
     foot.appendChild(copyBtn);
     foot.appendChild(closeBtn);
     card.appendChild(body);
@@ -900,59 +910,73 @@
       }
     });
 
-    let port;
-    try {
-      port = chrome.runtime.connect({ name: "butea-selection" });
-    } catch (_) {
-      body.classList.remove("pending");
-      body.classList.add("error");
-      body.textContent = tl("扩展刚更新，请刷新页面后再试");
-      if (foot.firstChild) foot.firstChild.textContent = tl("需要刷新");
-      return;
-    }
-    state.selPort = port;
-    port.onMessage.addListener((msg) => {
-      if (state.selPort !== port) return;
-      if (msg.type === "delta") {
-        acc += msg.text;
-        body.textContent = acc;
-        body.classList.remove("pending");
-      } else if (msg.type === "reset") {
-        acc = "";
-        body.textContent = "";
-        body.classList.add("pending");
-      } else if (msg.type === "notice") {
-        if (footModel) footModel.title = msg.text || "";
-      } else if (msg.type === "done") {
-        const status = footStatus;
-        if (status) {
-          const secs = msg.ms ? (msg.ms / 1000).toFixed(2) + "s" : "";
-          status.textContent = msg.cached
-            ? tl("已翻译过 · 免费")
-            : "¥" + Number(msg.cost || 0).toFixed(4) + (secs ? " · " + secs : "");
-        }
-        // 把"这次是谁翻的"直接写在卡片上，省得猜
-        if (footModel) {
-          const label = msg.label || msg.model || "";
-          const tag = msg.used === "fallback" ? tl("备选") : "";
-          footModel.textContent = [label, tag].filter(Boolean).join(" · ");
-          footModel.title = "provider: " + (msg.provider || "") + " · model: " + (msg.model || "");
-        }
-      } else if (msg.type === "error") {
+    // 卡片里换目标语言只影响这一张卡片，不改设置里的"译成"
+    const run = () => {
+      if (state.selPort) {
+        try { state.selPort.postMessage({ type: "cancel" }); state.selPort.disconnect(); } catch (_) {}
+        state.selPort = null;
+      }
+      acc = "";
+      body.textContent = "";
+      body.className = "body pending";
+      footStatus.textContent = tl("翻译中…");
+      footModel.textContent = "";
+      let port;
+      try {
+        port = chrome.runtime.connect({ name: "butea-selection" });
+      } catch (_) {
         body.classList.remove("pending");
         body.classList.add("error");
-        body.textContent = msg.message;
-        if (footStatus) footStatus.textContent = tl("失败");
+        body.textContent = tl("扩展刚更新，请刷新页面后再试");
+        if (foot.firstChild) foot.firstChild.textContent = tl("需要刷新");
+        return;
       }
-    });
-    port.onDisconnect.addListener(() => {
-      if (state.selPort === port) state.selPort = null;
-    });
-    port.postMessage({
-      type: "start",
-      text,
-      targetLang: target,
-    });
+      state.selPort = port;
+      port.onMessage.addListener((msg) => {
+        if (state.selPort !== port) return;
+        if (msg.type === "delta") {
+          acc += msg.text;
+          body.textContent = acc;
+          body.classList.remove("pending");
+        } else if (msg.type === "reset") {
+          acc = "";
+          body.textContent = "";
+          body.classList.add("pending");
+        } else if (msg.type === "notice") {
+          if (footModel) footModel.title = msg.text || "";
+        } else if (msg.type === "done") {
+          const status = footStatus;
+          if (status) {
+            const secs = msg.ms ? (msg.ms / 1000).toFixed(2) + "s" : "";
+            status.textContent = msg.cached
+              ? tl("已翻译过 · 免费")
+              : "¥" + Number(msg.cost || 0).toFixed(4) + (secs ? " · " + secs : "");
+          }
+          // 把"这次是谁翻的"直接写在卡片上，省得猜
+          if (footModel) {
+            const label = msg.label || msg.model || "";
+            const tag = msg.used === "fallback" ? tl("备选") : "";
+            footModel.textContent = [label, tag].filter(Boolean).join(" · ");
+            footModel.title = "provider: " + (msg.provider || "") + " · model: " + (msg.model || "");
+          }
+        } else if (msg.type === "error") {
+          body.classList.remove("pending");
+          body.classList.add("error");
+          body.textContent = msg.message;
+          if (footStatus) footStatus.textContent = tl("失败");
+        }
+      });
+      port.onDisconnect.addListener(() => {
+        if (state.selPort === port) state.selPort = null;
+      });
+      port.postMessage({
+        type: "start",
+        text,
+        targetLang: langSel.value,
+      });
+    };
+    langSel.addEventListener("change", run);
+    run();
   }
 
   function handleSelection() {

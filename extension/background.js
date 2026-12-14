@@ -1,7 +1,7 @@
 /* Butea Translate — background service worker (MV3)
  * 所有模型请求都在这里发出：扩展的 host_permissions 让它不受页面 CORS 限制。
  */
-if (typeof tl === "undefined") importScripts("i18n/en.js", "i18n/zh-TW.js", "i18n/ja.js", "i18n/ko.js", "i18n/es.js", "i18n/de.js", "i18n.js");
+if (typeof tl === "undefined") importScripts("i18n/en.js", "i18n/zh-TW.js", "i18n/ja.js", "i18n/ko.js", "i18n/es.js", "i18n/de.js", "i18n/fr.js", "i18n/pt.js", "i18n/ru.js", "i18n.js");
 
 const DEFAULTS = {
   provider: "qwen-mt-cn",

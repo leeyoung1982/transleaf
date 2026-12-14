@@ -33,6 +33,9 @@
         "i18n/ko.js",
         "i18n/es.js",
         "i18n/de.js",
+        "i18n/fr.js",
+        "i18n/pt.js",
+        "i18n/ru.js",
         "i18n.js",
         "content.js"
       ],

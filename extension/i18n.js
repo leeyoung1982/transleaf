@@ -1,18 +1,23 @@
 // 多语言支持：界面文案查表 + 目标语言列表 + "这段文字是不是已经是目标语言"的判断。
 // 界面文案的源语言是简体中文，其它语言放在 i18n/<语言>.js，按中文原文查表（查不到就显示中文）。
-// 新增界面语言：加一个 i18n/xx.js，在 pickLang 里加上浏览器语言前缀，并把文件加进
-// manifest.json、三个 html 和 background.js 的加载列表。
+// 新增界面语言：加一个 i18n/xx.js，在 UI_LANGS 里加一行，并把文件加进
+// manifest.json、三个 html 和 background.js 的加载列表，再加一份 _locales。
 (() => {
   if (globalThis.tl) return;
 
   const browserLang = String((globalThis.navigator && navigator.language) || "en").toLowerCase();
 
-  const UI = ["zh", "zh-TW", "en", "ja", "ko", "es", "de"];
+  // 有界面文案的语言：[代码, 自称]。顺序和下面"译成"列表的前几项一致。
+  const UI_LANGS = [
+    ["zh", "简体中文"], ["zh-TW", "繁體中文"], ["en", "English"], ["ja", "日本語"], ["ko", "한국어"],
+    ["es", "Español"], ["fr", "Français"], ["de", "Deutsch"], ["pt", "Português"], ["ru", "Русский"],
+  ];
+  const UI = UI_LANGS.map((l) => l[0]);
   function pickLang() {
     if (/^zh-(tw|hk|mo|hant)/.test(browserLang)) return "zh-TW";
     if (browserLang.startsWith("zh")) return "zh";
     const short = browserLang.split("-")[0];
-    return ["ja", "ko", "es", "de"].includes(short) ? short : "en";
+    return UI.includes(short) ? short : "en";
   }
   const root = globalThis.document && document.documentElement;
   const isPage = !!(root && root.hasAttribute("data-tl-page"));
@@ -63,14 +68,17 @@
     ["Français", "French", "fr"],
     ["Deutsch", "German", "de"],
     ["Português", "Portuguese", "pt"],
-    ["Italiano", "Italian", "it"],
     ["Русский", "Russian", "ru"],
-    ["العربية", "Arabic", "ar"],
-    ["Tiếng Việt", "Vietnamese", "vi"],
-    ["ไทย", "Thai", "th"],
-    ["Bahasa Indonesia", "Indonesian", "id"],
+    ["Italiano", "Italian", "it"],
+    ["Nederlands", "Dutch", "nl"],
+    ["Polski", "Polish", "pl"],
+    ["Українська", "Ukrainian", "uk"],
     ["Türkçe", "Turkish", "tr"],
+    ["العربية", "Arabic", "ar"],
     ["हिन्दी", "Hindi", "hi"],
+    ["ไทย", "Thai", "th"],
+    ["Tiếng Việt", "Vietnamese", "vi"],
+    ["Bahasa Indonesia", "Indonesian", "id"],
   ];
   const byId = new Map(LANGS.map((l) => [l[0], l]));
   globalThis.tlLangs = LANGS.map((l) => l[0]);
@@ -96,8 +104,8 @@
   };
 
   // ---- 语言判断 ----
-  // 拉丁字母的语言靠常用虚词区分。除了能译成的语言，还放了几种常见的原文语言，
-  // 免得荷兰语、波兰语、瑞典语的段落被当成英语而跳过。
+  // 拉丁字母的语言靠常用虚词区分。除了能译成的语言，还放了瑞典语这种常见的原文语言，
+  // 免得它的段落被当成英语而跳过。
   const STOP = {
     en: "the and of to in is that for with on are was this be as at by it from have not or an",
     es: "el la de que y en los las del se por con una un para es no su al lo como más",
@@ -129,7 +137,6 @@
 
   const SCRIPTS = {
     ko: /[가-힯]/g,
-    ru: /[Ѐ-ӿ]/g,
     ar: /[؀-ۿ]/g,
     th: /[฀-๿]/g,
     hi: /[ऀ-ॿ]/g,
@@ -164,6 +171,14 @@
     }
     if (code === "ja") return count(text, /[぀-ヿ]/g) / len > 0.2;
     if (SCRIPTS[code]) return count(text, SCRIPTS[code]) / len > 0.4;
+    if (code === "ru" || code === "uk") {
+      // 俄语和乌克兰语都用西里尔字母，靠各自独有的字母区分
+      if (count(text, /[Ѐ-ӿ]/g) / len <= 0.4) return false;
+      const uk = count(text, /[іїєґІЇЄҐ]/g), ru = count(text, /[ыэъёЫЭЪЁ]/g);
+      if (uk !== ru) return (uk > ru) === (code === "uk");
+      const page = pageLang ? pageLang() : "";
+      return page === "uk" || page === "ru" ? page === code : code === "ru";
+    }
 
     if (count(text, /[A-Za-zÀ-ɏḀ-ỿ]/g) / len <= 0.6) return false;
     const guess = tlDetectLatin(text) || (pageLang ? pageLang() : "");
@@ -176,6 +191,9 @@
 
   document.querySelectorAll("select[data-tl-langs]").forEach((sel) => {
     LANGS.forEach((l) => sel.add(new Option(l[0], l[0])));
+  });
+  document.querySelectorAll("select[data-tl-ui]").forEach((sel) => {
+    UI_LANGS.forEach((l) => sel.add(new Option(l[1], l[0])));
   });
 
   if (!table) return;

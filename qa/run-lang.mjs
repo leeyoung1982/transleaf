@@ -28,6 +28,12 @@ const cases = [
   ['รัฐบาลประกาศมาตรการใหม่สำหรับประชาชนทุกคน', 'ไทย', true],
   ['सरकार ने सभी नागरिकों के लिए नए उपायों की घोषणा की।', 'हिन्दी', true],
   ['The quick brown fox jumps over the lazy dog and runs away.', '한국어', false],
+  ['De regering heeft aangekondigd dat het nieuwe beleid niet voor iedereen is.', 'Nederlands', true],
+  ['Rząd ogłosił, że nowe przepisy nie są dla wszystkich i że to jest ważne.', 'Polski', true],
+  ['Rząd ogłosił, że nowe przepisy nie są dla wszystkich i że to jest ważne.', 'English', false],
+  ['Уряд оголосив про нові заходи для всіх громадян країни, і це є важливим.', 'Українська', true],
+  ['Уряд оголосив про нові заходи для всіх громадян країни, і це є важливим.', 'Русский', false],
+  ['Правительство объявило о новых мерах для всех граждан, и это было важно.', 'Українська', false],
 ];
 let ok = 0;
 for (const [text, target, want] of cases) {
@@ -43,7 +49,7 @@ for (const [text, target, page, want] of short) {
   console.log((got === want ? 'PASS ' : 'FAIL ') + '短句按整页语言（' + (page || '未知') + '）判断  → ' + text + ' / ' + target);
 }
 const names = tlLangs.map((l) => tlLangName(l));
-const namesOk = tlLangs.length === 17 && names.every((n) => /^[A-Za-z ]+$/.test(n)) && tlLangName('简体中文') === 'Chinese';
+const namesOk = tlLangs.length === 20 && names.every((n) => /^[A-Za-z ]+$/.test(n)) && tlLangName('简体中文') === 'Chinese';
 console.log((namesOk ? 'PASS ' : 'FAIL ') + '每种目标语言都有给模型用的英文名  → ' + names.join(', '));
 if (namesOk) ok++;
 const total = cases.length + short.length + 1;
