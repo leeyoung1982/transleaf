@@ -87,6 +87,8 @@ The public URL of PRIVACY.md in the GitHub repository.
 
 The extension needs a translation service before it can translate.
 
+Note for us, not for the form: reviewers are mostly outside mainland China, so the test key must work from overseas (QwenCloud International, OpenAI or DeepSeek), be spend-capped, and be revoked after approval. Screenshots and the promo tile must be JPG or 24-bit PNG without an alpha channel.
+
 1. After installation the Settings page opens. Under "Connect a translation service" keep "Translation model" selected.
 2. Paste this test key and click "Save and test": [paste a temporary, spend-capped key here before submitting]
 3. Open any English article, click the extension icon and choose "Translate this page" (shortcut: Alt+T, or Ctrl+Shift+Y on Mac). Translations appear under each paragraph.

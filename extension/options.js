@@ -4,7 +4,7 @@ const DEFAULTS = {
   provider: "qwen-mt-cn",
   apiKey: "",
   model: "qwen-mt-flash",
-  baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  baseUrl: "https://maas.qianwenaiapi.com/compatible-mode/v1",
   targetLang: tlDefaultTarget(),
   mode: "bilingual",
   autoTranslate: false,
