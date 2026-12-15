@@ -236,7 +236,7 @@ async function testFallback() {
     el.textContent = tl("请先填入备用服务的 Key");
     return;
   }
-  if (!s.model) { el.textContent = tl("请先填入模型名称"); return; }
+  if (s.provider !== "chrome-builtin" && (!s.model || !s.baseUrl)) { el.textContent = tl("请先填入接口地址和模型名称"); return; }
   el.textContent = tl("测试中…");
   const r = await probe(s);
   el.textContent = r.text;
@@ -352,7 +352,8 @@ function applyForm(s) {
   if (s.apiKey && needsKey(s.provider)) currentKeys[keySlot(s.provider)] = s.apiKey;
   $("#apiKey").value = s.apiKey || "";
   $("#packTgt").value = s.targetLang || tlDefaultTarget();
-  $("#packSrc").value = $("#packTgt").value === "English" ? tlDefaultTarget() : "English";
+  const other = tlDefaultTarget() === "English" ? "Español" : tlDefaultTarget();
+  $("#packSrc").value = $("#packTgt").value === "English" ? other : "English";
   $("#model").value = s.model || "";
   $("#baseUrl").value = s.baseUrl || "";
   $("#targetLang").value = s.targetLang || tlDefaultTarget();
@@ -516,6 +517,7 @@ function setProvider(provider) {
 function setFallbackProvider(provider) {
   const preset = PRESETS[provider];
   if ($("#fallbackProvider")) $("#fallbackProvider").value = provider;
+  if ($("#fallbackApiKey")) $("#fallbackApiKey").value = "";
   if (preset) {
     if ($("#fallbackModel")) $("#fallbackModel").value = preset.model;
     if ($("#fallbackBaseUrl")) $("#fallbackBaseUrl").value = preset.url;

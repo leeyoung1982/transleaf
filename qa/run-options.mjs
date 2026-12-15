@@ -93,7 +93,8 @@ check('切服务商自动带出模型和地址', after.model === 'deepseek-chat'
 
 // readForm 带上备选字段
 const form = JSON.parse(await ev(`JSON.stringify(readForm())`));
-check('readForm 含备选字段', form.fallbackModel === 'deepseek-chat' && form.fallbackEnabled === true && form.fallbackApiKey === 'fb-key');
+check('readForm 含备选字段', form.fallbackModel === 'deepseek-chat' && form.fallbackEnabled === true);
+check('换备用服务商时不带走上一家的 Key', form.fallbackApiKey === '', form.fallbackApiKey);
 
 // 关闭开关 → 保存 → 落盘
 await ev(`(() => { const s = document.querySelector('#fallbackEnabled'); s.value = 'false'; s.dispatchEvent(new Event('change', {bubbles:true})); })()`);

@@ -153,11 +153,14 @@ function recordUsed(profile, used) {
 
 function profileOf(settings, which) {
   if (which === "fallback") {
+    const provider = settings.fallbackProvider || "qwen-mt-cn";
+    // 千问的默认地址只给千问用，别的服务没填地址时不能把 Key 和正文发到千问
+    const qwen = provider.startsWith("qwen-mt");
     return {
-      provider: settings.fallbackProvider || "qwen-mt-cn",
+      provider,
       apiKey: settings.fallbackApiKey || "",
-      model: settings.fallbackModel || "qwen-mt-flash",
-      baseUrl: settings.fallbackBaseUrl || "https://maas.qianwenaiapi.com/compatible-mode/v1",
+      model: settings.fallbackModel || (qwen ? "qwen-mt-flash" : ""),
+      baseUrl: settings.fallbackBaseUrl || (qwen ? "https://maas.qianwenaiapi.com/compatible-mode/v1" : ""),
     };
   }
   return {
@@ -170,6 +173,7 @@ function profileOf(settings, which) {
 
 function usableProfile(p) {
   if (p.provider === "chrome-builtin") return builtinOk();
+  if (!p.baseUrl) return false;
   return !!p.model && (!!p.apiKey || tlKeyless(p.provider));
 }
 
