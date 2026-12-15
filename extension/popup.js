@@ -5,6 +5,8 @@ const SHORTCUT = IS_MAC ? "⌘⇧Y" : "Alt+T";
 let tab = null;
 let status = null;
 let settings = {};
+let packBusy = false;
+const hasBuiltin = () => typeof Translator !== "undefined";
 
 function obviousPdfUrl(raw) {
   if (!raw) return "";
@@ -65,6 +67,9 @@ async function init() {
 // 与划词卡片、设置页显示同一个名字
 function modelLabel(s) {
   if (!s) return tl("未选择");
+  if (s.provider === "chrome-builtin") return tl("Chrome 内置翻译");
+  if (s.provider === "deepl") return "DeepL";
+  if (s.provider === "hy-mt") return (s.model || "").split("/").pop() || "Hy-MT";
   if (s.provider === "local-hy") return ((s.model || "").split("/").pop() || tl("本地模型")) + tl("（本地）");
   if (/qwen-mt/i.test(s.model || "")) return "Qwen-MT-Flash";
   return s.model || tl("未选择");
@@ -82,7 +87,9 @@ function fallbackView(s) {
 }
 
 function usable(m) {
-  return !!m && !!m.model && (!!m.apiKey || m.provider === "local-hy" || m.provider === "ollama");
+  if (!m) return false;
+  if (m.provider === "chrome-builtin") return hasBuiltin();
+  return !!m.model && (!!m.apiKey || tlKeyless(m.provider));
 }
 
 function bindModelMenu() {
@@ -106,7 +113,8 @@ function bindModelMenu() {
 
 function renderProvider() {
   const el = $("#providerLabel");
-  const primaryOk = !!(settings.apiKey || settings.provider === "local-hy" || settings.provider === "ollama");
+  const builtin = settings.provider === "chrome-builtin";
+  const primaryOk = builtin ? hasBuiltin() : !!(settings.apiKey || tlKeyless(settings.provider));
   const fb = fallbackView(settings);
   const hasFallback = !!settings.fallbackEnabled && usable(fb);
   const ready = primaryOk || hasFallback;
@@ -115,13 +123,16 @@ function renderProvider() {
   $("#mainAction").hidden = !ready;
   $("#optionsGroup").classList.toggle("dim", !ready);
   $("#bottomBar").hidden = !ready;
+  $("#upgradeHint").hidden = !(builtin && primaryOk);
 
   el.textContent = "";
   el.append(tl("服务："));
   const b = document.createElement("b");
   b.textContent = modelLabel(primaryOk ? settings : fb);
   el.append(b, " ▾");
-  el.title = primaryOk
+  el.title = builtin && primaryOk
+    ? tl("在这台电脑上翻译，不联网")
+    : primaryOk
     ? (settings.model || "") + " @ " + (settings.baseUrl || "")
     : tl("主服务没有 Key，正在使用备用服务");
   el.setAttribute("aria-expanded", "false");
@@ -203,7 +214,55 @@ function unsupported() {
   $("#toggleBtn").disabled = true;
 }
 
+// 内置翻译：这一页的语言还没有语言包时，趁着用户刚点过按钮先把它下载好
+async function ensurePack() {
+  if (settings.provider !== "chrome-builtin" || !hasBuiltin() || (status && status.active)) return true;
+  let sample = null;
+  try { sample = await chrome.tabs.sendMessage(tab.id, { type: "sample" }); } catch (_) {}
+  if (!sample || !sample.text) return true;
+
+  let src = "";
+  try {
+    if (typeof LanguageDetector !== "undefined") {
+      const top = (await (await LanguageDetector.create()).detect(sample.text))[0];
+      if (top && top.detectedLanguage !== "und" && top.confidence >= 0.5) src = top.detectedLanguage;
+    }
+  } catch (_) {}
+  if (!src) src = tlGuessLang(sample.text);
+  if (/^zh/i.test(src)) src = tlGuessLang(sample.text) === "zh-Hant" ? "zh-Hant" : "zh";
+  const tgt = tlLangBcp(settings.targetLang || tlDefaultTarget());
+  if (!src || src === tgt) return true;
+
+  const pair = { sourceLanguage: src, targetLanguage: tgt };
+  let state = "";
+  try { state = await Translator.availability(pair); } catch (_) {}
+  if (state !== "downloadable" && state !== "downloading") return true;
+
+  packBusy = true;
+  $("#toggleBtn").disabled = true;
+  $("#toggleLabel").textContent = tl("正在下载语言包 {0}%", 0);
+  $("#hint").textContent = tl("第一次翻译这种语言，需要下载语言包（约 80 MB）");
+  try {
+    await Translator.create(Object.assign({
+      monitor(m) {
+        m.addEventListener("downloadprogress", (e) => {
+          $("#toggleLabel").textContent = tl("正在下载语言包 {0}%", Math.round((e.loaded || 0) * 100));
+        });
+      },
+    }, pair));
+    return true;
+  } catch (e) {
+    $("#toggleLabel").textContent = tl("翻译本页");
+    $("#hint").textContent = tl("语言包下载失败：{0}", (e && e.message) || "");
+    return false;
+  } finally {
+    packBusy = false;
+    $("#toggleBtn").disabled = false;
+  }
+}
+
 function renderStatus() {
+  if (packBusy) return;
   const active = !!(status && status.active);
   const btn = $("#toggleBtn");
   btn.disabled = false;
@@ -214,7 +273,8 @@ function renderStatus() {
   if (!active) {
     $("#hint").textContent = tl("快捷键 {0}", SHORTCUT);
   } else if (count && progress >= count) {
-    $("#hint").textContent = tl("已翻译 {0} 段 · 本次约 ¥{1}", count, ((status && status.cost) || 0).toFixed(3));
+    const cost = (status && status.cost) || 0;
+    $("#hint").textContent = cost ? tl("已翻译 {0} 段 · 本次约 ¥{1}", count, cost.toFixed(3)) : tl("已翻译 {0} 段 · 免费", count);
   } else {
     $("#hint").textContent = tl("正在翻译{0}…", count ? " " + progress + "/" + count : "");
   }
@@ -268,7 +328,8 @@ async function saveSettings(patch) {
 
 function bind() {
   $("#toggleBtn").addEventListener("click", async () => {
-    if (!tab || !tab.id) return;
+    if (!tab || !tab.id || packBusy) return;
+    if (!(await ensurePack())) return;
     try {
       status = await chrome.tabs.sendMessage(tab.id, { type: "toggle" });
       renderStatus();
@@ -313,6 +374,7 @@ function bind() {
 
   $("#optionsBtn").addEventListener("click", () => chrome.runtime.openOptionsPage());
   $("#setupBtn").addEventListener("click", () => { chrome.runtime.openOptionsPage(); window.close(); });
+  $("#upgradeBtn").addEventListener("click", () => { chrome.runtime.openOptionsPage(); window.close(); });
 }
 
 init();

@@ -366,6 +366,7 @@
   `;
 
   function setSourceHidden(item, hidden) {
+    if (hidden && item.skipped) return;
     const el = item.el;
     // LI / TD / TH 的译文挂在元素内部，不能整个隐藏；只隐藏包住原文的那一层
     if (ONLY_SKIP_TAGS.has(el.tagName)) {
@@ -621,7 +622,7 @@
     if (done) {
       const hit = total ? Math.round((state.cached / Math.max(1, state.cached + state.translated)) * 100) : 0;
       const tag = state.usedFallback ? tl(" · 备选") : "";
-      showHud("Transleaf · ¥" + state.cost.toFixed(4) + tl(" · 缓存 ") + hit + "%" + tag);
+      showHud("Transleaf" + (state.cost ? " · ¥" + state.cost.toFixed(4) : "") + tl(" · 缓存 ") + hit + "%" + tag);
       hideHudLater(2600);
     } else {
       // 进度比tl("翻译中…")更有用：长页面能看出卡住还是在走。最多 8 次/秒。
@@ -978,7 +979,7 @@
             const secs = msg.ms ? (msg.ms / 1000).toFixed(2) + "s" : "";
             status.textContent = msg.cached
               ? tl("已翻译过 · 免费")
-              : "¥" + Number(msg.cost || 0).toFixed(4) + (secs ? " · " + secs : "");
+              : [msg.cost ? "¥" + Number(msg.cost).toFixed(4) : "", secs].filter(Boolean).join(" · ");
           }
           // 把"这次是谁翻的"直接写在卡片上，省得猜
           if (footModel) {
@@ -1114,6 +1115,18 @@
           if (msg.cached) state.cachedLive++;
           updateHud();
         }
+      } else if (msg.type === "skip") {
+        // 这一段不用翻（已经是目标语言，或引擎翻不了）：撤掉占位，原文照常显示
+        const item = local.get(msg.index);
+        if (!item) return;
+        item.skipped = true;
+        setSourceHidden(item, false);
+        item.box.remove();
+        if (item.host && item.host.shadowRoot && !item.host.shadowRoot.querySelector(".box")) item.host.remove();
+        if (!state.seen.has(msg.index)) {
+          state.seen.add(msg.index);
+          updateHud();
+        }
       } else if (msg.type === "done") {
         state.translated += msg.stats.translated || 0;
         state.cached += msg.stats.cached || 0;
@@ -1163,7 +1176,7 @@
     }
 
     const settings = await getSettings();
-    if (!settings.apiKey && settings.provider !== "local-hy" && settings.provider !== "ollama") {
+    if (!settings.apiKey && !tlKeyless(settings.provider)) {
       showHud("Transleaf · " + tl("先在设置里填 API Key"), "warn");
       chrome.runtime.sendMessage({ type: "open-options" }).catch(() => {});
       return;
@@ -1273,6 +1286,11 @@
       sendResponse(getStatus());
       return false;
     }
+    if (msg.type === "sample") {
+      // 弹窗用它判断这一页是什么语言，决定要不要先下载语言包
+      sendResponse({ text: ((document.body && document.body.innerText) || "").replace(/\s+/g, " ").slice(0, 2000), lang: document.documentElement.lang || "" });
+      return false;
+    }
     if (msg.type === "setMode") {
       setMode(msg.mode);
       sendResponse(getStatus());
@@ -1306,7 +1324,7 @@
   getSettings().then((s) => {
     state.settings = s;
     state.selectionEnabled = s.selectionEnabled !== false;
-    if (siteAutoEnabled(s) && (s.apiKey || s.provider === "local-hy" || s.provider === "ollama")) {
+    if (siteAutoEnabled(s) && (s.apiKey || tlKeyless(s.provider))) {
       setTimeout(() => { if (!state.active) toggle(); }, 1200);
     }
   });

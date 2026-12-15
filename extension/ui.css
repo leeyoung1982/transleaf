@@ -230,7 +230,8 @@ details.card[open] summary { margin-bottom: 14px; }
   .grid2 { grid-template-columns: 1fr; }
 }
 
-.path-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.path-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+details.path-note summary { cursor: pointer; color: var(--text); }
 .path-note { font-size: 12.5px; color: var(--muted); background: var(--el); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
 .path-note b { color: var(--text); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
@@ -243,4 +244,4 @@ details.card[open] summary { margin-bottom: 14px; }
 code { font: 11.5px "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace; background: var(--track); border-radius: 6px; padding: 3px 7px; word-break: break-all; }
 .cmd code { flex: 1; min-width: 0; padding: 6px 8px; }
 .cmd .ghost { height: 28px; }
-@media (max-width: 480px) { .path-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .path-grid { grid-template-columns: repeat(2, 1fr); } }

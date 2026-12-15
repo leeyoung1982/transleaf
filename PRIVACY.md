@@ -1,24 +1,26 @@
 # Transleaf Privacy Policy
 
-Last updated: 14 December 2026
+Last updated: 15 December 2026
 
-Transleaf is a browser extension that translates web pages, selected text and PDF files using a translation service that you choose and connect yourself. Butea Studio, the publisher, runs no server for Transleaf and receives none of your data.
+Transleaf is a browser extension that translates web pages, selected text and PDF files using either Chrome's built-in on-device translation or a translation service that you choose and connect yourself. Butea Studio, the publisher, runs no server for Transleaf and receives none of your data.
 
 ## What Transleaf handles
 
 | Data | Where it goes | Why |
 |---|---|---|
-| Text you ask to translate (page paragraphs, selected text, PDF text) | Sent directly from your browser to the translation service you selected | To produce the translation |
-| Your API key | Stored on your computer in the browser's extension storage; sent only to the service it belongs to, as that service's authentication | To call the service on your behalf |
+| Text you ask to translate (page paragraphs, selected text, PDF text) | With Chrome's built-in translation: processed on your computer and not sent anywhere. With any other engine: sent directly from your browser to the translation service you selected | To produce the translation |
+| Your API keys, if you add any | Stored on your computer in the browser's extension storage; sent only to the service it belongs to, as that service's authentication | To call the service on your behalf |
 | Your settings (target language, display mode, sites set to auto-translate, service addresses) | Stored on your computer | To remember your preferences |
 | Translation cache | Stored on your computer; entries unused for 90 days are deleted | So repeated text is not sent or billed twice |
 | Usage estimates (daily counts and estimated cost) | Stored on your computer; the last 30 days are kept | To show "Today's usage" |
 
-Text is sent only when you start a translation, or on sites where you turned on automatic translation.
+With a connected service, text is sent only when you start a translation, or on sites where you turned on automatic translation.
 
 ## Where translated text is sent
 
-Only to the service you configure. Depending on your choice this is Alibaba Cloud (Qwen-MT), OpenAI, DeepSeek, Google (Gemini), Anthropic, or a server address you enter yourself, such as a model running on your own computer. Each service handles the text under its own terms and privacy policy. If you use a local model, the text does not leave your computer or network.
+With Chrome's built-in translation, which is the default where the browser supports it, translation runs on your computer and the text is not sent anywhere. The language packs it needs are downloaded by Chrome from Google; Transleaf only tells Chrome which languages are needed.
+
+With any other engine, text goes only to the service you configure. Depending on your choice this is Alibaba Cloud (Qwen-MT), DeepL, OpenRouter (Hy-MT), OpenAI, DeepSeek, Google (Gemini), Anthropic, or a server address you enter yourself, such as a model running on your own computer. Each service handles the text under its own terms and privacy policy. If you use a local model, the text does not leave your computer or network.
 
 ## What Transleaf does not do
 
@@ -30,13 +32,13 @@ Only to the service you configure. Depending on your choice this is Alibaba Clou
 
 ## Permissions
 
-- **storage**: saves your settings, API key, cache and usage estimates on your computer.
+- **storage**: saves your settings, any API keys, cache and usage estimates on your computer.
 - **Access to all websites**: needed to read and translate text on whichever page you choose, and to reach the translation service address you configure.
 
 ## Your control
 
-- Remove the saved key at any time: Settings → Advanced → Backup and reset → Clear the saved key.
-- "Export settings" writes a file that includes your API key; keep that file private.
+- Remove saved keys at any time: Settings → Advanced → Backup and reset → Clear the saved key.
+- "Export settings" writes a file that includes your API keys; keep that file private.
 - Uninstalling the extension deletes everything it stored.
 
 ## Changes and contact
@@ -47,25 +49,27 @@ Changes to this policy are published in this file. For questions, open an issue 
 
 # Transleaf 隐私政策
 
-最后更新：2026 年 12 月 14 日
+最后更新：2026 年 12 月 15 日
 
-Transleaf 是一个浏览器扩展，使用你自己选择并连接的翻译服务来翻译网页、选中的文字和 PDF 文件。发布方 Butea Studio 没有为 Transleaf 运行任何服务器，也不会收到你的任何数据。
+Transleaf 是一个浏览器扩展，使用 Chrome 内置的本机翻译，或你自己选择并连接的翻译服务，来翻译网页、选中的文字和 PDF 文件。发布方 Butea Studio 没有为 Transleaf 运行任何服务器，也不会收到你的任何数据。
 
 ## Transleaf 处理哪些数据
 
 | 数据 | 去向 | 用途 |
 |---|---|---|
-| 你要求翻译的文字（网页段落、选中的文字、PDF 文字） | 由浏览器直接发给你选择的翻译服务 | 生成译文 |
-| 你的 API Key | 保存在本机的扩展存储里；只作为身份凭证发给它所属的服务 | 代你调用该服务 |
+| 你要求翻译的文字（网页段落、选中的文字、PDF 文字） | 使用 Chrome 内置翻译时：在本机处理，不发往任何地方。使用其他引擎时：由浏览器直接发给你选择的翻译服务 | 生成译文 |
+| 你的 API Key（如果你填了） | 保存在本机的扩展存储里；只作为身份凭证发给它所属的服务 | 代你调用该服务 |
 | 你的设置（目标语言、显示方式、自动翻译的网站、服务地址） | 保存在本机 | 记住你的偏好 |
 | 翻译缓存 | 保存在本机；90 天没用到的条目会被删除 | 相同的文字不重复发送、不重复计费 |
 | 用量估算（每日次数与估算费用） | 保存在本机；保留最近 30 天 | 显示"今日用量" |
 
-只有在你发起翻译时，或在你开启了自动翻译的网站上，文字才会被发送。
+使用联网的翻译服务时，只有在你发起翻译时，或在你开启了自动翻译的网站上，文字才会被发送。
 
 ## 文字会发到哪里
 
-只发给你配置的服务。按你的选择，可能是阿里云（Qwen-MT）、OpenAI、DeepSeek、Google（Gemini）、Anthropic，或你自己填写的服务地址（例如运行在你电脑上的模型）。各服务按其自己的条款和隐私政策处理这些文字。使用本地模型时，文字不会离开你的电脑或网络。
+使用 Chrome 内置翻译时（浏览器支持的情况下它是默认引擎），翻译在你的电脑上完成，文字不会发往任何地方。它需要的语言包由 Chrome 从 Google 下载；Transleaf 只是告诉 Chrome 需要哪些语言。
+
+使用其他引擎时，文字只发给你配置的服务。按你的选择，可能是阿里云（Qwen-MT）、DeepL、OpenRouter（Hy-MT）、OpenAI、DeepSeek、Google（Gemini）、Anthropic，或你自己填写的服务地址（例如运行在你电脑上的模型）。各服务按其自己的条款和隐私政策处理这些文字。使用本地模型时，文字不会离开你的电脑或网络。
 
 ## Transleaf 不做的事
 

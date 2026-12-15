@@ -1,14 +1,14 @@
 # Transleaf · Chrome 扩展（文本翻译版）
 
-BYOK 的 AI 文本翻译层：网页双语对照、划词/选段翻译、X 推文翻译。所有请求从扩展后台发出，Key 不暴露给网页。
+AI 文本翻译层：网页双语对照、划词/选段翻译、X 推文翻译。默认用 Chrome 内置的本机翻译，装上就能用；也可以接入自己的模型（BYOK）。所有请求从扩展后台发出，Key 不暴露给网页。
 
 ## 安装（Load unpacked）
 
 1. Chrome 地址栏打开 `chrome://extensions`
 2. 右上角打开 **开发者模式**
 3. 点 **加载已解压的扩展程序**，选择本目录 `extension/`
-4. 点扩展图标 → 右上角齿轮，打开设置页
-5. 在「连接翻译服务」里选一条路径（翻译专用模型 / 通用大模型 / 本地模型），填入 Key，点 **保存并测试**
+4. 默认引擎是 Chrome 内置翻译（电脑版 Chrome 138+），不用配置；第一次翻译某种语言时会下载约 80 MB 的语言包
+5. 想用自己的模型：点扩展图标 → 右上角齿轮，在「选择翻译引擎」里选专用翻译模型（Qwen-MT / DeepL / Hy-MT / 其他）、通用大模型或本地模型，填入 Key，点 **保存并测试**
 6. 打开任意网页，按 `⌘⇧Y`（Mac）或 `Alt+T`（Windows），或点扩展图标 → **翻译本页**
 
 > 安装前已经打开的页面需要刷新一次，content script 才会注入。
@@ -88,13 +88,13 @@ PDF.js 使用本地打包的 `vendor/pdfjs`，不依赖外部 CDN。
 
 ## 本地模型
 
-设置页「连接翻译服务 → 本地模型」里按步骤操作：
+设置页「选择翻译引擎 → 本地模型」支持任何兼容 OpenAI 接口的本地服务（Ollama、LM Studio、llama.cpp 等）：
 
-1. 安装并启动 [Ollama](https://ollama.com/download)
-2. 下载一个翻译模型，例如 `ollama pull hf.co/tencent/Hy-MT2-1.8B-GGUF:Q4_K_M` 或 `ollama pull MedAIBase/TranslateGemma:12b`
-3. 点「检测模型」，从列表里选一个
+1. 启动本地服务，填入地址（页面上有三个常用默认端口可以直接点）
+2. 点「检测模型」，从列表里选一个
+3. 按模型选「翻译专用模型」（Hy-MT、TranslateGemma）或「通用模型」（Qwen、Llama 等聊天模型），两者只是提示词不同
 
-- 默认地址 `http://localhost:11434/v1`；任何兼容 OpenAI 接口的本地服务（llama.cpp、LM Studio 等）都可以填自己的地址
+- 还没有模型时，用 Ollama 的例子：`ollama pull hf.co/tencent/Hy-MT2-1.8B-GGUF:Q4_K_M` 或 `ollama pull MedAIBase/TranslateGemma:12b`
 - Ollama 默认不接受浏览器扩展的请求，需要设置环境变量 `OLLAMA_ORIGINS=chrome-extension://*` 后重启
 - 扩展会按段翻译；本地不计费，HUD 成本为 0
 
@@ -120,7 +120,7 @@ PDF.js 使用本地打包的 `vendor/pdfjs`，不依赖外部 CDN。
 | `background.js` | 模型适配（Qwen-MT / OpenAI-compatible / Anthropic）、SSE 流式、缓存、用量、成本、划词翻译 |
 | `content.js` | 段落抽取、Shadow DOM 译文注入、流式渲染、悬停模式、划词卡片、HUD、动态内容 |
 | `popup.html/js` | 当前页翻译开关、目标语言、模式、本次成本 |
-| `options.html/js` | BYOK 设置、服务商预设、测试连接、划词开关、用量 |
+| `options.html/js` | 引擎选择、服务商预设、测试连接、划词开关、用量 |
 | `ui.css` | popup 与 options 共用样式 |
 | `icons/` | 16/32/48/128 图标 |
 

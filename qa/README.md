@@ -19,6 +19,8 @@ node run-popup.mjs       # 弹窗：模型下拉、主备互换
 node run-theme.mjs       # 译文配色：浅色页 / 深色页
 node run-editor.mjs      # 编辑器页（SilverBullet/CodeMirror）：可划词、整页给提示
 node run-exp.mjs         # 体验收尾：页内去重 / 请求超时 / 单段失败不中断
+node run-builtin.mjs     # 引擎：Chrome 内置翻译（跳过/缺语言包/备选接管）、DeepL、Hy-MT 云端
+node run-engines-ui.mjs  # 设置页四张引擎卡片、语言包下载、各服务 Key 分开记；弹窗内置引擎与下载
 node perf.mjs            # 600 块页面采集耗时
 node perf-heavy.mjs      # 2401 块 / 15k 节点长页面采集耗时
 ```

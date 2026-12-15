@@ -191,6 +191,38 @@
     return guess ? guess === code : code === "en";
   };
 
+  // 不需要 Key 就能用的引擎
+  globalThis.tlKeyless = (provider) => provider === "chrome-builtin" || provider === "local-hy" || provider === "ollama";
+
+  // Chrome 内置翻译用的语言代码
+  globalThis.tlLangBcp = (target) => {
+    const l = byId.get(target);
+    if (!l) return "";
+    return l[2] === "zh-tw" ? "zh-Hant" : l[2];
+  };
+
+  // 粗略猜原文语言（内置语言检测不可用时的退路），猜不出返回 ""
+  globalThis.tlGuessLang = (text) => {
+    const len = (text || "").length;
+    if (!len) return "";
+    const kana = count(text, /[぀-ヿ]/g);
+    if (kana / len > 0.1) return "ja";
+    if (count(text, /[一-鿿]/g) / len > 0.3) {
+      let simp = 0, trad = 0;
+      for (const ch of text) {
+        if (SIMP_ONLY.has(ch)) simp++;
+        else if (TRAD_ONLY.has(ch)) trad++;
+      }
+      return trad > simp ? "zh-Hant" : "zh";
+    }
+    for (const code in SCRIPTS) if (count(text, SCRIPTS[code]) / len > 0.3) return code;
+    if (count(text, /[Ѐ-ӿ]/g) / len > 0.3) {
+      return count(text, /[іїєґІЇЄҐ]/g) > count(text, /[ыэъёЫЭЪЁ]/g) ? "uk" : "ru";
+    }
+    if (count(text, /[A-Za-zÀ-ɏḀ-ỿ]/g) / len > 0.5) return tlDetectLatin(text);
+    return "";
+  };
+
   // ---- 以下只处理扩展自己的页面（<html data-tl-page>），绝不动用户正在看的网页 ----
   if (!isPage) return;
   root.lang = lang === "zh" ? "zh-CN" : lang;

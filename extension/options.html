@@ -18,38 +18,66 @@
     </header>
 
     <section class="card">
-      <h2><i>1</i>连接翻译服务</h2>
-      <p class="lead">Transleaf 用你自己的 API Key 直接调用翻译服务。Key 只保存在这台电脑上，不会经过 Butea 的服务器。</p>
+      <h2><i>1</i>选择翻译引擎</h2>
+      <p class="lead">Key 只保存在这台电脑上，不会经过 Butea 的服务器。</p>
 
       <div class="path-grid" id="pathCards">
-        <button class="provider-card" type="button" data-path="mt"><b>翻译专用模型</b><small>推荐 · 便宜、快</small></button>
+        <button class="provider-card" type="button" data-path="builtin"><b>Chrome 内置翻译</b><small>最简单 · 免费、离线</small></button>
+        <button class="provider-card" type="button" data-path="mt"><b>专用翻译模型</b><small>推荐 · 质量好、便宜</small></button>
         <button class="provider-card" type="button" data-path="llm"><b>通用大模型</b><small>已经有 Key 时可用</small></button>
         <button class="provider-card" type="button" data-path="local"><b>本地模型</b><small>免费 · 内容不出本机</small></button>
       </div>
 
-      <div id="pathMt" class="path-note">
-        <b>通义千问 Qwen-MT</b> 是专门为翻译训练的模型，比通用大模型便宜，速度也更快，翻译一篇长文章通常不到一分钱。
+      <div id="pathBuiltin" hidden>
+        <div class="path-note">在这台电脑上翻译，不需要 Key。质量是基础水平，适合看懂大意。</div>
+        <div class="path-note" id="builtinMissing" hidden>这个浏览器没有内置翻译功能（需要电脑版 Chrome 138 或更新的版本），请改用其他方式。</div>
+        <div id="builtinPack">
+          <div class="help" style="margin:0 0 8px">每种语言第一次使用前要下载语言包（约 80 MB）。翻译网页时也会提示下载。</div>
+          <div class="grid2">
+            <div class="field">
+              <label for="packSrc">原文语言</label>
+              <select id="packSrc" data-tl-langs></select>
+            </div>
+            <div class="field">
+              <label for="packTgt">译成</label>
+              <select id="packTgt" data-tl-langs></select>
+            </div>
+          </div>
+          <div class="actions" style="margin-top:0">
+            <button class="ghost" id="packBtn" type="button">下载语言包</button>
+            <span class="status" id="packStatus"></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="pathMt" hidden>
+        <div class="chips" id="mtCards">
+          <button type="button" data-provider="qwen-mt-cn">Qwen-MT</button>
+          <button type="button" data-provider="deepl">DeepL</button>
+          <button type="button" data-provider="hy-mt">Hy-MT</button>
+          <button type="button" data-provider="mt-custom">其他</button>
+        </div>
+        <div class="path-note" id="mtNote"></div>
       </div>
 
       <div id="pathLlm" hidden>
-        <div class="path-note">如果你已经有下面某个服务的 Key，可以直接使用。通用大模型翻译质量不错，但通常更贵、更慢。</div>
+        <div class="path-note">通用大模型翻译质量不错，但通常更贵、更慢。</div>
         <div class="chips" id="providerCards">
           <button type="button" data-provider="openai">OpenAI</button>
           <button type="button" data-provider="deepseek">DeepSeek</button>
           <button type="button" data-provider="gemini">Gemini</button>
           <button type="button" data-provider="anthropic">Claude</button>
+          <button type="button" data-provider="custom">自定义</button>
         </div>
       </div>
 
       <div id="pathLocal" hidden>
-        <ol class="steps">
-          <li><a href="https://ollama.com/download" target="_blank" rel="noopener">安装 Ollama</a>，并保持它在运行。</li>
-          <li>在终端里下载一个翻译模型（二选一即可）：
-            <div class="cmd"><span>腾讯 Hy-MT2 1.8B · 体积小，普通电脑可用</span><code>ollama pull hf.co/tencent/Hy-MT2-1.8B-GGUF:Q4_K_M</code><button class="ghost" type="button" data-copy>复制</button></div>
-            <div class="cmd"><span>Google TranslateGemma 12B · 质量更高，建议 16GB 以上内存</span><code>ollama pull MedAIBase/TranslateGemma:12b</code><button class="ghost" type="button" data-copy>复制</button></div>
-          </li>
-          <li>点下面的「检测模型」，从列表里选一个。</li>
-        </ol>
+        <div class="path-note">支持任何提供 OpenAI 兼容接口的本地服务。</div>
+        <div class="chips" id="localPorts">
+          <button type="button" data-url="http://localhost:11434/v1">Ollama · 11434</button>
+          <button type="button" data-url="http://localhost:1234/v1">LM Studio · 1234</button>
+          <button type="button" data-url="http://localhost:8080/v1">llama.cpp · 8080</button>
+        </div>
         <div class="grid2">
           <div class="field">
             <label for="localUrl">本地服务地址</label>
@@ -64,9 +92,34 @@
           <button class="ghost" id="detectBtn" type="button">检测模型</button>
           <span class="status" id="localStatus"></span>
         </div>
+        <div class="field" style="margin-top:12px">
+          <label>模型类型</label>
+          <div class="seg" id="localKind" style="display:inline-flex">
+            <button type="button" data-provider="local-hy">翻译专用模型</button>
+            <button type="button" data-provider="ollama">通用模型</button>
+          </div>
+          <div class="help">Hy-MT、TranslateGemma 这类模型选「翻译专用模型」；Qwen、Llama 这类聊天模型选「通用模型」。</div>
+        </div>
         <div class="path-note" id="localHelp" hidden>
-          连不上时请检查：① Ollama 是否已经启动；② Ollama 默认不接受浏览器扩展的请求，需要先放行。macOS 在终端运行下面的命令后重启 Ollama；Windows 请新建用户环境变量 <code>OLLAMA_ORIGINS</code>，值为 <code>chrome-extension://*</code>。
+          连不上时请检查：① 本地服务是否已经启动，地址和端口对不对；② 有些服务默认不接受浏览器扩展的请求，需要先放行。以 Ollama 为例：macOS 在终端运行下面的命令后重启 Ollama；Windows 请新建用户环境变量 <code>OLLAMA_ORIGINS</code>，值为 <code>chrome-extension://*</code>。
           <div class="cmd"><code>launchctl setenv OLLAMA_ORIGINS "chrome-extension://*"</code><button class="ghost" type="button" data-copy>复制</button></div>
+        </div>
+        <details class="path-note">
+          <summary>还没有模型？</summary>
+          <div class="help">推荐两个开源的翻译模型。如果用 Ollama，在终端运行下面的命令就能下载：</div>
+          <div class="cmd"><span>腾讯 Hy-MT2 1.8B · 体积小，普通电脑可用</span><code>ollama pull hf.co/tencent/Hy-MT2-1.8B-GGUF:Q4_K_M</code><button class="ghost" type="button" data-copy>复制</button></div>
+          <div class="cmd"><span>Google TranslateGemma 12B · 质量更高，建议 16GB 以上内存</span><code>ollama pull MedAIBase/TranslateGemma:12b</code><button class="ghost" type="button" data-copy>复制</button></div>
+        </details>
+      </div>
+
+      <div class="grid2" id="endpointBlock" hidden>
+        <div class="field">
+          <label for="epUrl">接口地址</label>
+          <input id="epUrl" placeholder="https://.../v1" />
+        </div>
+        <div class="field">
+          <label for="epModel">模型名称</label>
+          <input id="epModel" />
         </div>
       </div>
 
@@ -84,7 +137,7 @@
 
     <section class="card">
       <h2><i>2</i>翻译偏好</h2>
-      <p class="lead">修改后自动保存。前两项也可以在弹窗里随时切换。</p>
+      <p class="lead">修改后自动保存。</p>
       <div class="group">
         <div class="row">
           <label for="targetLang">译成</label>
@@ -109,7 +162,7 @@
           <select id="autoTranslate" hidden><option value="false">关闭</option><option value="true">打开</option></select>
         </div>
         <div class="row">
-          <div>划词翻译<small>选中一段文字后，旁边出现「翻译」按钮</small></div>
+          <div>划词翻译<small>选中一段文字后，旁边出现翻译按钮</small></div>
           <button class="switch" id="selectionToggle" type="button" role="switch" aria-pressed="true" aria-label="划词翻译"></button>
           <select id="selectionEnabled" hidden><option value="true">打开</option><option value="false">关闭</option></select>
         </div>
@@ -128,7 +181,7 @@
 
     <section class="card">
       <h2>今日用量</h2>
-      <p class="lead usage" style="margin:0">约 <b id="todayCost">¥0.0000</b> · 翻译 <b id="todayCalls">0</b> 次。金额是估算值，以服务商账单为准；记录只保存在本机。</p>
+      <p class="lead usage" style="margin:0">约 <b id="todayCost">¥0.0000</b> · 翻译 <b id="todayCalls">0</b> 次。金额是估算值，以服务商账单为准。</p>
     </section>
 
     <details class="card advanced" id="advanced">
@@ -142,10 +195,15 @@
         <option value="openai">OpenAI</option>
         <option value="gemini">Gemini</option>
         <option value="anthropic">Claude</option>
+        <option value="chrome-builtin">Chrome 内置翻译</option>
+        <option value="deepl">DeepL</option>
+        <option value="hy-mt">Hy-MT · OpenRouter</option>
+        <option value="mt-custom">其他翻译模型（兼容接口）</option>
+        <option value="custom">自定义（兼容接口）</option>
         <option value="local-hy">本地模型</option>
         <option value="ollama">本地模型（通用提示词）</option>
       </select>
-      <div class="help" style="margin:0 0 12px">一般不需要改。只有使用自建或兼容接口时，才需要手动填写模型名称和接口地址。</div>
+      <div class="help" style="margin:0 0 12px">一般不需要改。</div>
       <div class="grid2">
         <div class="field">
           <label for="model">模型名称</label>
@@ -161,7 +219,7 @@
       <div class="help" id="lastError" style="color:var(--bad)"></div>
 
       <div class="sub-title">备用服务</div>
-      <div class="help" style="margin:0 0 12px">主服务出错（断网、超时、限流）时自动改用备用服务。已经翻好的段落不会重翻。</div>
+      <div class="help" style="margin:0 0 12px">主服务出错（断网、超时、限流）时自动改用备用服务。</div>
       <div class="field">
         <label for="fallbackEnabled">备用服务</label>
         <select id="fallbackEnabled">
@@ -193,7 +251,7 @@
       </div>
 
       <div class="sub-title">备份与清除</div>
-      <div class="help" style="margin:0 0 12px">导出的文件里包含你的 Key，请妥善保管。换电脑或重装扩展后，可以用它恢复全部设置。</div>
+      <div class="help" style="margin:0 0 12px">导出的文件里包含你的 Key，请妥善保管。</div>
       <div class="actions" style="margin-top:0">
         <button class="ghost" id="exportBtn" type="button">导出设置</button>
         <button class="ghost" id="importBtn" type="button">导入设置</button>

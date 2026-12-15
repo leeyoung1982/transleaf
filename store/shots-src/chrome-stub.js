@@ -5,6 +5,9 @@
   const SHOT = window.__SHOT;
   Object.defineProperty(navigator, "language", { get: () => SHOT.navLang, configurable: true });
 
+  // every scene uses Chrome's built-in engine with its language pack already present; it costs nothing
+  if (SHOT.packs) window.Translator = { availability: async () => SHOT.packs };
+
   const mem = { butea_settings: JSON.parse(JSON.stringify(SHOT.settings)) };
   Object.assign(mem, SHOT.store || {});
   const norm = (s) => String(s).replace(/\s+/g, "");
@@ -27,14 +30,14 @@
         const emit = (msg, at) => setTimeout(() => port._cb && port._cb(msg), at);
         if (info && info.name === "butea-selection") {
           emit({ type: "delta", text: lookup(m.text) }, 20);
-          emit({ type: "done", cost: 0.0001, cached: false, used: "primary", model: SHOT.settings.model,
+          emit({ type: "done", cost: 0, cached: false, used: "primary", model: SHOT.settings.model,
             label: SHOT.modelLabel, provider: SHOT.settings.provider, ms: 410 }, 40);
           return;
         }
         const texts = m.texts || [];
         texts.forEach((t, i) => emit({ type: "seg", index: i, text: lookup(t), final: true }, 20 + i * 6));
         emit({ type: "done", used: "primary",
-          stats: { translated: texts.length, cached: 0, cost: 0.0002 * texts.length, inTok: 0, outTok: 0 } },
+          stats: { translated: texts.length, cached: 0, cost: 0, inTok: 0, outTok: 0 } },
           40 + texts.length * 6);
       },
     };

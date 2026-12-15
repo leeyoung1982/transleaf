@@ -3,7 +3,7 @@
     "message": "Transleaf – AI Bilingual Translator"
   },
   "extDesc": {
-    "message": "BYOK AI translation: bilingual web pages, text selection, X posts, per-site auto-translate, and a bilingual PDF reader with OCR."
+    "message": "AI translation that works on install: bilingual web pages, selection, X posts, PDFs with OCR. Add your own model for better quality."
   },
   "cmdToggle": {
     "message": "Translate / restore the current page"
