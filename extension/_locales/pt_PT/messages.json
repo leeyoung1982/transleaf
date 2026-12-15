@@ -3,7 +3,7 @@
     "message": "Transleaf – Tradutor bilingue com IA"
   },
   "extDesc": {
-    "message": "Tradução por IA com a sua chave de API: páginas bilingues, seleção de texto, posts do X, tradução automática por site e PDF com OCR."
+    "message": "Tradução por IA pronta ao instalar: páginas bilingues, seleção de texto, posts do X e PDF com OCR. Ligue o seu próprio modelo."
   },
   "cmdToggle": {
     "message": "Traduzir / restaurar a página"

@@ -3,7 +3,7 @@
     "message": "Transleaf – AI 대역 번역"
   },
   "extDesc": {
-    "message": "내 API 키로 쓰는 AI 번역: 웹 페이지 대역 표시, 선택 번역, X 게시물, 사이트별 자동 번역, OCR을 갖춘 대역 PDF 리더."
+    "message": "설치하면 바로 쓰는 AI 번역: 웹 페이지 대역 표시, 선택 번역, X 게시물, OCR을 갖춘 대역 PDF 리더. 내 모델을 연결하면 더 자연스러운 번역."
   },
   "cmdToggle": {
     "message": "현재 페이지 번역 / 원래대로"

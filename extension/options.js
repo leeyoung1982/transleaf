@@ -13,6 +13,7 @@ const DEFAULTS = {
 };
 
 let currentSiteAuto = {};
+let currentKeys = {};
 
 const PRESETS = {
   "qwen-mt": { model: "qwen-mt-flash", url: "https://dashscope.aliyuncs.com/compatible-mode/v1" },
@@ -24,11 +25,105 @@ const PRESETS = {
   "anthropic": { model: "claude-haiku-4-5", url: "https://api.anthropic.com" },
   "ollama": { model: "qwen3:8b", url: "http://localhost:11434/v1" },
   "local-hy": { model: "", url: "http://localhost:11434/v1" },
+  "chrome-builtin": { model: "chrome", url: "" },
+  "deepl": { model: "deepl", url: "https://api.deepl.com" },
+  "hy-mt": { model: "tencent/hy-mt2-7b", url: "https://openrouter.ai/api/v1" },
+  "mt-custom": { model: "", url: "" },
+  "custom": { model: "", url: "" },
 };
 
 const QWEN_NAMES = { "qwen-mt-cn": "千问AI平台", "qwen-mt": "阿里云百炼", "qwen-mt-intl": "QwenCloud 国际" };
 const isLocal = (p) => p === "local-hy" || p === "ollama";
-const pathOf = (p) => (p || "").startsWith("qwen-mt") ? "mt" : (isLocal(p) ? "local" : "llm");
+const isQwenId = (p) => (p || "").startsWith("qwen-mt");
+const MT_OTHERS = ["deepl", "hy-mt", "mt-custom"];
+const OPEN_ENDPOINT = ["hy-mt", "mt-custom", "custom"];
+const pathOf = (p) => p === "chrome-builtin" ? "builtin"
+  : (isQwenId(p) || MT_OTHERS.includes(p)) ? "mt"
+  : isLocal(p) ? "local" : "llm";
+const needsKey = (p) => !tlKeyless(p);
+// 通义千问三个平台共用一把 Key（测试时会自动认平台），其余服务各记各的
+const keySlot = (p) => isQwenId(p) ? "qwen-mt" : p;
+const hasBuiltin = () => typeof Translator !== "undefined";
+
+function deeplBase(s) {
+  let base = (s.baseUrl || "").trim().replace(/\/+$/, "").replace(/\/v2(\/translate)?$/, "");
+  if (!base || /^https:\/\/api(-free)?\.deepl\.com$/i.test(base)) {
+    base = /:fx$/.test(s.apiKey || "") ? "https://api-free.deepl.com" : "https://api.deepl.com";
+  }
+  return base;
+}
+
+async function probeDeepL(s) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const res = await fetch(deeplBase(s) + "/v2/usage", { headers: { "Authorization": "DeepL-Auth-Key " + s.apiKey }, signal: ctl.signal });
+    if (res.status === 403) return { ok: false, status: 403, text: tl("DeepL 的 Key 无效（403）") };
+    if (!res.ok) return { ok: false, status: res.status, text: explain(res.status, await res.text().catch(() => "")) };
+    const j = await res.json().catch(() => null);
+    const used = j && typeof j.character_count === "number" && j.character_limit
+      ? tl(" · 本期已用 {0} / {1} 字符", j.character_count.toLocaleString(), j.character_limit.toLocaleString()) : "";
+    return { ok: true, text: tl("✓ 连接成功") + used };
+  } catch (e) {
+    return { ok: false, text: e.name === "AbortError" ? tl("超过 15 秒没有响应") : tl("连不上：请检查网络、代理或接口地址") };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function packState() {
+  if (!hasBuiltin()) return "unavailable";
+  const src = tlLangBcp($("#packSrc").value);
+  const tgt = tlLangBcp($("#packTgt").value);
+  if (!src || !tgt || src === tgt) return "same";
+  try { return await Translator.availability({ sourceLanguage: src, targetLanguage: tgt }); } catch (_) { return "unavailable"; }
+}
+
+async function probeBuiltin() {
+  if (!hasBuiltin()) return { ok: false, text: tl("这个浏览器没有内置翻译功能") };
+  const st = await packState();
+  if (st === "available") return { ok: true, text: tl("✓ 可以使用 · 语言包已就绪") };
+  return { ok: true, text: tl("✓ 可以使用 · 第一次翻译时会下载语言包") };
+}
+
+async function refreshPack() {
+  const el = $("#packStatus");
+  const btn = $("#packBtn");
+  if (!el || btn.dataset.busy) return;
+  const st = await packState();
+  el.className = "status";
+  btn.disabled = st !== "downloadable" && st !== "downloading";
+  if (st === "available") { el.textContent = tl("✓ 语言包已就绪"); el.classList.add("ok"); }
+  else if (st === "same") el.textContent = "";
+  else if (st === "unavailable") { el.textContent = tl("内置翻译不支持这种语言组合"); el.classList.add("err"); }
+  else el.textContent = tl("还没有下载");
+}
+
+async function downloadPack() {
+  const el = $("#packStatus");
+  const btn = $("#packBtn");
+  btn.dataset.busy = "1";
+  btn.disabled = true;
+  el.className = "status";
+  el.textContent = tl("正在下载… {0}%", 0);
+  try {
+    await Translator.create({
+      sourceLanguage: tlLangBcp($("#packSrc").value),
+      targetLanguage: tlLangBcp($("#packTgt").value),
+      monitor(m) {
+        m.addEventListener("downloadprogress", (e) => { el.textContent = tl("正在下载… {0}%", Math.round((e.loaded || 0) * 100)); });
+      },
+    });
+  } catch (e) {
+    el.textContent = tl("下载失败：{0}", (e && e.message) || "");
+    el.classList.add("err");
+    delete btn.dataset.busy;
+    btn.disabled = false;
+    return;
+  }
+  delete btn.dataset.busy;
+  refreshPack();
+}
 
 function normalizeChatUrl(base) {
   let b = (base || "").trim().replace(/\/+$/, "");
@@ -58,6 +153,8 @@ function explain(status, body) {
 
 // 用任意一份 provider 配置发一次最小请求；返回 { ok, text }
 async function probe(s) {
+  if (s.provider === "chrome-builtin") return probeBuiltin();
+  if (s.provider === "deepl") return probeDeepL(s);
   const qwen = isQwen(s);
   const isA = s.provider === "anthropic";
   const url = isA ? normalizeMessagesUrl(s.baseUrl) : normalizeChatUrl(s.baseUrl);
@@ -114,7 +211,8 @@ async function testConnection() {
   const el = $("#testStatus");
   el.className = "status";
   const fail = (msg) => { el.textContent = msg; };
-  if (!s.apiKey && !isLocal(s.provider)) return fail(tl("请先填入 Key"));
+  if (!s.apiKey && needsKey(s.provider)) return fail(tl("请先填入 Key"));
+  if (OPEN_ENDPOINT.includes(s.provider) && (!s.model || !s.baseUrl)) return fail(tl("请先填入接口地址和模型名称"));
   if (isLocal(s.provider) && !s.model) return fail(tl("请先点「检测模型」并选一个模型"));
   el.textContent = tl("测试中…");
 
@@ -134,7 +232,7 @@ async function testFallback() {
   const s = readFallbackForm();
   const el = $("#fallbackStatus");
   el.className = "status";
-  if (!s.apiKey && !isLocal(s.provider)) {
+  if (!s.apiKey && needsKey(s.provider)) {
     el.textContent = tl("请先填入备用服务的 Key");
     return;
   }
@@ -150,9 +248,12 @@ function fixBaseUrl(url) {
 }
 
 function readForm() {
+  const provider = $("#provider").value;
+  if (needsKey(provider)) currentKeys[keySlot(provider)] = $("#apiKey").value.trim();
   return {
-    provider: $("#provider").value,
-    apiKey: $("#apiKey").value.trim(),
+    provider,
+    apiKey: needsKey(provider) ? $("#apiKey").value.trim() : "",
+    keys: currentKeys,
     model: $("#model").value.trim(),
     baseUrl: fixBaseUrl($("#baseUrl").value),
     targetLang: $("#targetLang").value,
@@ -247,7 +348,11 @@ function renderLastError(err) {
 
 function applyForm(s) {
   $("#provider").value = s.provider || "qwen-mt";
+  currentKeys = s.keys && typeof s.keys === "object" ? Object.assign({}, s.keys) : {};
+  if (s.apiKey && needsKey(s.provider)) currentKeys[keySlot(s.provider)] = s.apiKey;
   $("#apiKey").value = s.apiKey || "";
+  $("#packTgt").value = s.targetLang || tlDefaultTarget();
+  $("#packSrc").value = $("#packTgt").value === "English" ? tlDefaultTarget() : "English";
   $("#model").value = s.model || "";
   $("#baseUrl").value = s.baseUrl || "";
   $("#targetLang").value = s.targetLang || tlDefaultTarget();
@@ -273,13 +378,33 @@ function renderUI() {
   document.querySelectorAll("#pathCards [data-path]").forEach((c) => {
     c.classList.toggle("on", c.dataset.path === path);
   });
-  document.querySelectorAll("#providerCards [data-provider]").forEach((c) => {
-    c.classList.toggle("on", c.dataset.provider === provider);
+  document.querySelectorAll("#providerCards [data-provider], #mtCards [data-provider], #localKind [data-provider]").forEach((c) => {
+    c.classList.toggle("on", c.dataset.provider === provider || (isQwenId(provider) && isQwenId(c.dataset.provider)));
   });
+  $("#pathBuiltin").hidden = path !== "builtin";
   $("#pathMt").hidden = path !== "mt";
   $("#pathLlm").hidden = path !== "llm";
   $("#pathLocal").hidden = path !== "local";
-  $("#keyBlock").hidden = path === "local";
+  $("#keyBlock").hidden = !needsKey(provider);
+
+  if (path === "builtin") {
+    $("#builtinMissing").hidden = hasBuiltin();
+    $("#builtinPack").hidden = !hasBuiltin();
+    if (hasBuiltin()) refreshPack();
+  }
+  if (path === "mt") {
+    $("#mtNote").textContent = {
+      "deepl": tl("DeepL：老牌的专业翻译服务（封闭服务）。免费版和付费版的 Key 都可以用。"),
+      "hy-mt": tl("腾讯 Hy-MT：开源的翻译模型，这里通过 OpenRouter 调用，价格比 Qwen-MT 更低。"),
+      "mt-custom": tl("任何提供 OpenAI 兼容接口的翻译模型：填入接口地址、模型名称和 Key。"),
+    }[provider] || tl("通义千问 Qwen-MT：阿里云的翻译专用模型（封闭服务），便宜、快，翻译一篇长文章通常不到一分钱。");
+  }
+  const open = OPEN_ENDPOINT.includes(provider);
+  $("#endpointBlock").hidden = !open;
+  if (open) {
+    if (document.activeElement !== $("#epUrl")) $("#epUrl").value = $("#baseUrl").value;
+    if (document.activeElement !== $("#epModel")) $("#epModel").value = $("#model").value;
+  }
 
   if (path === "local") {
     const model = $("#model").value.trim();
@@ -290,6 +415,8 @@ function renderUI() {
     if (!list.length) sel.add(new Option(tl("先点「检测模型」"), ""));
     list.forEach((m) => sel.add(new Option(m, m)));
     sel.value = model;
+    const url = $("#baseUrl").value.trim().replace(/\/+$/, "");
+    document.querySelectorAll("#localPorts [data-url]").forEach((c) => c.classList.toggle("on", c.dataset.url === url));
   }
 
   document.querySelectorAll("#modeSeg button").forEach((b) => {
@@ -313,7 +440,10 @@ function renderUI() {
     "deepseek": "https://platform.deepseek.com/api_keys",
     "anthropic": "https://console.anthropic.com/settings/keys",
     "gemini": "https://aistudio.google.com/app/apikey",
+    "deepl": "https://www.deepl.com/your-account/keys",
+    "hy-mt": "https://openrouter.ai/keys",
   }[provider] || "https://platform.qianwenai.com/";
+  $("#keyLink").hidden = provider === "custom" || provider === "mt-custom";
   renderEffective();
 }
 
@@ -353,7 +483,7 @@ async function save() {
   const s = await persist(false);
   const el = $("#saveHint");
   if (el) el.textContent = tl("已保存 ") + new Date().toLocaleTimeString();
-  toast(s.apiKey ? tl("已保存") : tl("已保存，但还没有填 Key"));
+  toast(s.apiKey || !needsKey(s.provider) ? tl("已保存") : tl("已保存，但还没有填 Key"));
 }
 
 let toastTimer;
@@ -367,6 +497,9 @@ function toast(msg) {
 
 function setProvider(provider) {
   const preset = PRESETS[provider];
+  const cur = $("#provider").value;
+  if (needsKey(cur)) currentKeys[keySlot(cur)] = $("#apiKey").value.trim();
+  $("#apiKey").value = needsKey(provider) ? (currentKeys[keySlot(provider)] || "") : "";
   $("#provider").value = provider;
   if (preset) {
     $("#model").value = preset.model;
@@ -398,19 +531,21 @@ async function saveAndTest() {
 }
 
 let lastLlm = "openai";
+let lastMt = "qwen-mt-cn";
 document.querySelectorAll("#pathCards [data-path]").forEach((card) => {
   card.addEventListener("click", async () => {
     const path = card.dataset.path;
     const cur = $("#provider").value;
     if (pathOf(cur) === path) return;
     if (pathOf(cur) === "llm") lastLlm = cur;
-    setProvider(path === "mt" ? "qwen-mt-cn" : (path === "local" ? "local-hy" : lastLlm));
+    if (pathOf(cur) === "mt") lastMt = cur;
+    setProvider({ builtin: "chrome-builtin", mt: lastMt, local: "local-hy" }[path] || lastLlm);
     try { await persist(true); } catch (_) {}
     if (path === "local") probeLocal(false);
   });
 });
 
-document.querySelectorAll("#providerCards [data-provider]").forEach((card) => {
+document.querySelectorAll("#providerCards [data-provider], #mtCards [data-provider]").forEach((card) => {
   card.addEventListener("click", async () => {
     setProvider(card.dataset.provider);
     try { await persist(true); } catch (_) {}
@@ -428,6 +563,35 @@ $("#localModel").addEventListener("change", () => {
   scheduleSave(0);
 });
 $("#detectBtn").addEventListener("click", () => probeLocal(true));
+
+// 两种本地模型只是提示词不同，切换时不动地址和已选的模型
+document.querySelectorAll("#localKind [data-provider]").forEach((b) => {
+  b.addEventListener("click", async () => {
+    $("#provider").value = b.dataset.provider;
+    renderUI();
+    try { await persist(true); } catch (_) {}
+  });
+});
+document.querySelectorAll("#localPorts [data-url]").forEach((b) => {
+  b.addEventListener("click", () => {
+    $("#baseUrl").value = b.dataset.url;
+    $("#localUrl").value = b.dataset.url;
+    scheduleSave(0);
+    probeLocal(true);
+  });
+});
+
+[["#epUrl", "#baseUrl"], ["#epModel", "#model"]].forEach(([from, to]) => {
+  $(from).addEventListener("input", () => {
+    $(to).value = $(from).value.trim();
+    renderEffective();
+    scheduleSave();
+  });
+});
+
+$("#packBtn").addEventListener("click", downloadPack);
+$("#packSrc").addEventListener("change", refreshPack);
+$("#packTgt").addEventListener("change", refreshPack);
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-copy]");
@@ -520,7 +684,8 @@ $("#saveBtn").addEventListener("click", saveAndTest);
 
 $("#clearKey").addEventListener("click", async () => {
   $("#apiKey").value = "";
-  await chrome.storage.local.set({ butea_settings: Object.assign(readForm(), { apiKey: "" }) });
+  currentKeys = {};
+  await chrome.storage.local.set({ butea_settings: Object.assign(readForm(), { apiKey: "", keys: {} }) });
   $("#testStatus").textContent = "";
   $("#testStatus").className = "status";
   renderUI();

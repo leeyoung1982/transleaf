@@ -3,7 +3,7 @@
     "message": "Transleaf – AI 雙語翻譯"
   },
   "extDesc": {
-    "message": "BYOK AI 文字翻譯：網頁雙語對照、劃詞翻譯、X 貼文、網站自動翻譯、PDF 雙語閱讀與掃描檔 OCR，支援本機模型。"
+    "message": "安裝後就能用的 AI 雙語翻譯：網頁對照、劃詞翻譯、X 貼文、PDF 雙語閱讀與掃描檔 OCR。可接入自己的雲端或本機模型，譯文更自然。"
   },
   "cmdToggle": {
     "message": "翻譯 / 還原目前頁面"

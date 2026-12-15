@@ -205,7 +205,7 @@ function settingsTarget(s) {
 }
 
 function hasCredentials(s) {
-  return !!(s && (s.apiKey || s.provider === "local-hy" || s.provider === "ollama"));
+  return !!(s && (s.apiKey || tlKeyless(s.provider)));
 }
 
 async function getSettings() {
@@ -310,6 +310,9 @@ async function translatePage(force = false) {
     if (msg.type === "seg") {
       acc[msg.index] = msg.text;
       setTrans(msg.index, msg.text, false);
+    } else if (msg.type === "skip") {
+      acc[msg.index] = "";
+      setTrans(msg.index, "", false);
     } else if (msg.type === "done") {
       finished = true;
       state.translations.set(pageAtStart, acc);

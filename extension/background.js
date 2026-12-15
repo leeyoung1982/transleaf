@@ -30,7 +30,14 @@ const PRESETS = {
   "gemini": { model: "gemini-3-flash", url: "https://generativelanguage.googleapis.com/v1beta/openai" },
   "anthropic": { model: "claude-haiku-4-5", url: "https://api.anthropic.com" },
   "ollama": { model: "qwen3:8b", url: "http://localhost:11434/v1" },
+  "chrome-builtin": { model: "chrome", url: "" },
+  "deepl": { model: "deepl", url: "https://api.deepl.com" },
+  "hy-mt": { model: "tencent/hy-mt2-7b", url: "https://openrouter.ai/api/v1" },
 };
+
+const builtinOk = () => typeof Translator !== "undefined";
+// 用"只翻译、不解释"的简单提示词逐段调用的翻译专用模型
+const isPlainMT = (p) => p.provider === "local-hy" || p.provider === "hy-mt" || p.provider === "mt-custom";
 
 
 /* ---------------- settings ---------------- */
@@ -46,7 +53,14 @@ async function getSettings() {
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   const data = await chrome.storage.local.get("butea_settings");
-  if (!data.butea_settings) await chrome.storage.local.set({ butea_settings: DEFAULTS });
+  const builtin = { provider: "chrome-builtin", model: PRESETS["chrome-builtin"].model, baseUrl: "" };
+  const s = data.butea_settings;
+  if (!s) {
+    await chrome.storage.local.set({ butea_settings: Object.assign({}, DEFAULTS, builtinOk() ? builtin : {}) });
+  } else if (builtinOk() && !s.apiKey && !tlKeyless(s.provider) && !(s.fallbackEnabled && usableProfile(profileOf(s, "fallback")))) {
+    // 装了但一直没填 Key 的用户：升级后直接能用
+    await chrome.storage.local.set({ butea_settings: Object.assign({}, s, builtin) });
+  }
   if (details.reason === "install") chrome.runtime.openOptionsPage();
   sweepCache(true).catch(() => {});
 });
@@ -100,7 +114,7 @@ chrome.runtime.onConnect.addListener((port) => {
           const s = await getSettings();
           let host = s.baseUrl || "";
           try { host = new URL(s.baseUrl).host; } catch (_) {}
-          meta = tl("\n（模型：{0} @ {1}）", s.model || "?", host);
+          if (s.provider !== "chrome-builtin") meta = tl("\n（模型：{0} @ {1}）", s.model || "?", host);
           chrome.storage.local.set({
             butea_last_error: {
               message: explainError(e),
@@ -155,7 +169,8 @@ function profileOf(settings, which) {
 }
 
 function usableProfile(p) {
-  return !!p.model && (!!p.apiKey || p.provider === "local-hy" || p.provider === "ollama");
+  if (p.provider === "chrome-builtin") return builtinOk();
+  return !!p.model && (!!p.apiKey || tlKeyless(p.provider));
 }
 
 // 本地模型挂了之后别每次划词都白等一轮：失败一次就冷却 60 秒，期间直接走备选
@@ -193,8 +208,10 @@ async function runProvider(profile, pending, target, port, ctx, usage) {
   const price = priceFor(profile);
   try {
     let out;
-    if (isQwenMT(profile)) out = await runQwen(profile, pending, target, port, ctx, usage, price);
-    else if (profile.provider === "local-hy") out = await runLocal(profile, pending, target, port, ctx, usage, price);
+    if (profile.provider === "chrome-builtin") out = await runBuiltin(profile, pending, target, port, ctx);
+    else if (profile.provider === "deepl") out = await runDeepL(profile, pending, target, port, ctx, usage, price);
+    else if (isQwenMT(profile)) out = await runQwen(profile, pending, target, port, ctx, usage, price);
+    else if (isPlainMT(profile)) out = await runLocal(profile, pending, target, port, ctx, usage, price);
     else out = await runGeneral(profile, pending, target, port, ctx, usage, price);
     if (profile.provider === "local-hy") markLocalUp();
     return out;
@@ -209,13 +226,14 @@ async function runProvider(profile, pending, target, port, ctx, usage) {
 function recordPort(port, doneSet, aliasMap) {
   return {
     postMessage(msg) {
-      if (msg && msg.type === "seg" && msg.final) {
+      const skip = msg && msg.type === "skip";
+      if (skip || (msg && msg.type === "seg" && msg.final)) {
         doneSet.add(msg.index);
         const aliases = aliasMap && aliasMap.get(msg.index);
         if (aliases) {
           for (const i of aliases) {
             doneSet.add(i);
-            post(port, { type: "seg", index: i, text: msg.text, cached: true, final: true });
+            post(port, skip ? { type: "skip", index: i } : { type: "seg", index: i, text: msg.text, cached: true, final: true });
           }
         }
       }
@@ -297,7 +315,11 @@ async function runSelection(port, msg, ctx) {
     acc = "";
     await retryRateLimit(async () => {
       acc = "";
-      if (isQwenMT(profile)) {
+      if (profile.provider === "chrome-builtin") {
+        onDelta(await builtinOne(text, target, ctx.signal));
+      } else if (profile.provider === "deepl") {
+        onDelta((await callDeepL(profile, [text], target, ctx.signal, SELECTION_TIMEOUT_MS))[0] || "");
+      } else if (isQwenMT(profile)) {
         await callQwen(profile, text, tlLangName(target), onDelta, ctx.signal, SELECTION_TIMEOUT_MS);
       } else {
         await callGeneral(profile, selectionPrompt(target), text, onDelta, ctx.signal, SELECTION_TIMEOUT_MS);
@@ -346,7 +368,8 @@ async function runSelection(port, msg, ctx) {
 
   const inT = estimateIn(text);
   const outT = estimateOut(out);
-  const cost = costOf(inT, outT, priceFor(served));
+  const price = priceFor(served);
+  const cost = price.perChar != null ? text.length / 1e6 * price.perChar : costOf(inT, outT, price);
   await addUsage(cost, inT, outT);
   recordUsed(served, fellBack ? "fallback" : "primary");
   post(port, {
@@ -490,6 +513,174 @@ async function runSession(port, msg, ctx) {
       inTok: usage.inTok,
       outTok: usage.outTok,
     },
+  });
+}
+
+/* ---------------- Chrome 内置翻译（本机运行，不联网） ---------------- */
+const builtinTranslators = new Map();
+let builtinDetector = null;
+
+async function builtinDetect(text) {
+  let code = "";
+  if (typeof LanguageDetector !== "undefined") {
+    try {
+      if (!builtinDetector) {
+        builtinDetector = (async () =>
+          (await LanguageDetector.availability()) === "available" ? LanguageDetector.create() : null)();
+      }
+      const d = await builtinDetector;
+      const top = d && (await d.detect(text))[0];
+      if (top && top.detectedLanguage !== "und" && top.confidence >= 0.5) code = top.detectedLanguage;
+    } catch (_) { builtinDetector = null; }
+  }
+  if (!code) code = tlGuessLang(text);
+  // 两种中文靠字形分，检测器只说"中文"
+  if (/^zh/i.test(code)) code = tlGuessLang(text) === "zh-Hant" ? "zh-Hant" : "zh";
+  return code;
+}
+
+// 语言包只能在有用户点击的页面里下载，后台这里遇到没下载的就报出去
+async function builtinTranslator(src, tgt) {
+  const key = src + ">" + tgt;
+  let t = builtinTranslators.get(key);
+  if (t) return t;
+  const pair = { sourceLanguage: src, targetLanguage: tgt };
+  const state = await Translator.availability(pair);
+  if (state !== "available") {
+    const e = new Error(state === "unavailable" ? "BUILTIN_UNSUPPORTED" : "NEED_PACK");
+    e.pair = key;
+    throw e;
+  }
+  t = await Translator.create(pair);
+  builtinTranslators.set(key, t);
+  return t;
+}
+
+// 中文、日文译文里句号后面会多出空格
+function builtinTidy(out, tgt) {
+  out = (out || "").trim();
+  return /^(zh|ja)/.test(tgt) ? out.replace(/([。！？；：，、])[ \t]+/g, "$1") : out;
+}
+
+async function builtinOne(text, target, signal) {
+  if (!builtinOk()) throw new Error("BUILTIN_MISSING");
+  const tgt = tlLangBcp(target);
+  const src = await builtinDetect(text);
+  if (!src) throw new Error("BUILTIN_UNKNOWN_LANG");
+  if (src === tgt) return text;
+  const t = await builtinTranslator(src, tgt);
+  return builtinTidy(await t.translate(text, { signal }), tgt);
+}
+
+async function runBuiltin(profile, pending, target, port, ctx) {
+  if (!builtinOk()) throw new Error("BUILTIN_MISSING");
+  const tgt = tlLangBcp(target);
+  // 短句（导航、按钮）单独判断不准，用整批文字的主要语言
+  const main = await builtinDetect(pending.map((it) => it.text).join("\n").slice(0, 3000));
+  const failed = [];
+  let ok = 0;
+  let firstError = null;
+
+  for (const item of pending) {
+    if (ctx.cancelled) return;
+    const src = (item.text.length >= 60 && (await builtinDetect(item.text))) || main;
+    if (src === tgt) { post(port, { type: "skip", index: item.index }); continue; }
+    try {
+      if (!src) throw new Error("BUILTIN_UNKNOWN_LANG");
+      const t = await builtinTranslator(src, tgt);
+      const out = builtinTidy(await t.translate(item.text, { signal: ctx.signal }), tgt);
+      if (!out) throw new Error("EMPTY_TRANSLATION");
+      await cacheSet(item.key, out);
+      post(port, { type: "seg", index: item.index, text: out, final: true });
+      ok++;
+    } catch (e) {
+      if (ctx.cancelled || e.name === "AbortError") return;
+      if (!firstError) firstError = e;
+      failed.push(item);
+    }
+  }
+  // 一段都没翻成：整体报错（交给备选或提示下载语言包）；只是个别段落不行就跳过
+  if (!ok && firstError) throw firstError;
+  failed.forEach((item) => post(port, { type: "skip", index: item.index }));
+}
+
+/* ---------------- DeepL ---------------- */
+const DEEPL_TARGETS = { "zh": "ZH-HANS", "zh-Hant": "ZH-HANT", "en": "EN-US", "pt": "PT-BR" };
+
+function deeplUrl(profile) {
+  let base = (profile.baseUrl || "").trim().replace(/\/+$/, "").replace(/\/v2(\/translate)?$/, "");
+  // 免费版 Key 以 :fx 结尾，用的是另一个域名
+  if (!base || /^https:\/\/api(-free)?\.deepl\.com$/i.test(base)) {
+    base = /:fx$/.test(profile.apiKey || "") ? "https://api-free.deepl.com" : "https://api.deepl.com";
+  }
+  return base + "/v2/translate";
+}
+
+async function callDeepL(profile, texts, target, signal, timeoutMs = REQUEST_TIMEOUT_MS) {
+  const code = tlLangBcp(target);
+  const link = makeTimeoutSignal(signal, timeoutMs);
+  try {
+    let res;
+    try {
+      res = await fetch(deeplUrl(profile), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "DeepL-Auth-Key " + profile.apiKey },
+        body: JSON.stringify({ text: texts, target_lang: DEEPL_TARGETS[code] || code.toUpperCase() }),
+        signal: link.signal,
+      });
+    } catch (e) {
+      if (link.timedOut()) throw timeoutError(timeoutMs);
+      if (e.name === "AbortError") throw e;
+      throw new Error("NETWORK:" + ((e && (e.message || e.name)) || "fetch failed"));
+    }
+    if (!res.ok) {
+      const err = new ApiError(res.status, await res.text().catch(() => ""));
+      err.service = "deepl";
+      throw err;
+    }
+    const j = await res.json().catch(() => null);
+    return ((j && j.translations) || []).map((t) => (t && t.text) || "");
+  } finally {
+    link.done();
+  }
+}
+
+async function runDeepL(profile, pending, target, port, ctx, usage, price) {
+  const batches = [];
+  let cur = [];
+  let chars = 0;
+  for (const item of pending) {
+    if (cur.length && (cur.length >= 20 || chars + item.text.length > 8000)) {
+      batches.push(cur);
+      cur = [];
+      chars = 0;
+    }
+    cur.push(item);
+    chars += item.text.length;
+  }
+  if (cur.length) batches.push(cur);
+
+  await mapLimit(batches, 2, async (batch) => {
+    if (ctx.cancelled) return;
+    let outs;
+    try {
+      outs = await retryRateLimit(() => callDeepL(profile, batch.map((it) => it.text), target, ctx.signal));
+    } catch (e) {
+      if (ctx.cancelled || e.name === "AbortError") return;
+      throw e;
+    }
+    if (ctx.cancelled) return;
+    for (let k = 0; k < batch.length; k++) {
+      const item = batch[k];
+      const out = (outs[k] || "").trim();
+      if (!out) continue;
+      await cacheSet(item.key, out);
+      post(port, { type: "seg", index: item.index, text: out, final: true });
+      usage.inTok += estimateIn(item.text);
+      usage.outTok += estimateOut(out);
+      usage.cost += item.text.length / 1e6 * price.perChar;
+    }
+    if (outs.length !== batch.length) throw new Error("EMPTY_TRANSLATION");
   });
 }
 
@@ -750,7 +941,7 @@ async function runLocal(settings, pending, target, port, ctx, usage, price) {
     const outT = estimateOut(out);
     usage.inTok += inT;
     usage.outTok += outT;
-    usage.cost += 0;
+    usage.cost += costOf(inT, outT, price);
   });
   if (fatal) throw fatal;
   if (failed.length) throw failed[0].error;
@@ -992,8 +1183,15 @@ function normalizeMessagesUrl(base) {
 
 /* ---------------- cost ---------------- */
 function priceFor(s) {
+  if (s.provider === "chrome-builtin") return { in: 0, out: 0, label: tl("Chrome 内置翻译") };
   if (s.provider === "local-hy") return { in: 0, out: 0, label: ((s.model || "").split("/").pop() || tl("本地模型")) + tl("（本地）") };
+  // DeepL 按字符计费：免费版不花钱，付费版按约 $25 / 百万字符估算
+  if (s.provider === "deepl") return { in: 0, out: 0, perChar: /:fx$/.test(s.apiKey || "") ? 0 : 180, label: "DeepL" };
   const m = (s.model || "").toLowerCase();
+  if (m.indexOf("hy-mt") >= 0) {
+    const small = m.indexOf("1.8b") >= 0;
+    return { in: small ? 0.32 : 0.54, out: small ? 1.29 : 2.15, label: (s.model || "").split("/").pop() };
+  }
   if (m.indexOf("qwen-mt") >= 0) {
     const intl = /qwencloudapi|dashscope-intl/.test(s.baseUrl || "");
     return intl ? { in: 1.174, out: 3.596, label: "Qwen-MT-Flash" } : { in: 0.7, out: 1.95, label: "Qwen-MT-Flash" };
@@ -1167,12 +1365,18 @@ function explainError(e) {
     const sec = Math.round((e.timeoutMs || REQUEST_TIMEOUT_MS) / 1000);
     return tl("请求超时：模型 {0} 秒没有响应，已放弃这一段。检查网络/本地服务，或换模型试试。", sec);
   }
+  if (e.message === "NEED_PACK") return tl("Chrome 内置翻译还没有下载这种语言的语言包：点工具栏上的 Transleaf 图标，再点「翻译本页」就会开始下载。");
+  if (e.message === "BUILTIN_UNSUPPORTED") return tl("Chrome 内置翻译不支持这种语言组合：请换一种目标语言，或在设置里改用其他翻译服务。");
+  if (e.message === "BUILTIN_UNKNOWN_LANG") return tl("没能判断出原文是哪种语言：请在设置里改用其他翻译服务。");
+  if (e.message === "BUILTIN_MISSING") return tl("这个浏览器没有内置翻译功能：请在设置里改用其他翻译服务。");
   if (e.message === "LOCAL_DOWN") return tl("本地模型刚刚失败过，已暂时跳过（60 秒后自动重试）。");
   if (e.message === "NOT_JSONL") return tl("模型没有按约定返回 JSONL：换 DeepSeek/GPT，或改用 Qwen-MT 预设。");
   if (e.message === "PARTIAL_JSONL") return tl("模型只返回了部分段落：成功的已保留，其余交给备选；没有备选请重试一次。");
   if (e.message === "NETWORK") return tl("网络失败：检查 Base URL、代理或网络。");
   if (e.message && e.message.indexOf("NETWORK:") === 0) return tl("网络失败（{0}）：检查 Base URL、代理或网络。", e.message.slice(8));
   if (e instanceof ApiError) {
+    if (e.service === "deepl" && e.status === 403) return tl("403：DeepL 的 Key 无效。");
+    if (e.service === "deepl" && e.status === 456) return tl("456：DeepL 本月的字符额度已经用完。");
     if (e.status === 401) return tl("401：Key 无效，或与 Base URL 不属于同一平台/地域。");
     if (e.status === 403) return tl("403：无权限，或服务商禁止该调用方式。");
     if (e.status === 404) return tl("404：Base URL 或模型名不对（检查 /v1 路径）。");
