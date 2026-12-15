@@ -5,6 +5,9 @@
   const SHOT = window.__SHOT;
   Object.defineProperty(navigator, "language", { get: () => SHOT.navLang, configurable: true });
 
+  // the settings scene shows Chrome's built-in engine with its language pack already present
+  if (SHOT.packs) window.Translator = { availability: async () => SHOT.packs };
+
   const mem = { butea_settings: JSON.parse(JSON.stringify(SHOT.settings)) };
   Object.assign(mem, SHOT.store || {});
   const norm = (s) => String(s).replace(/\s+/g, "");

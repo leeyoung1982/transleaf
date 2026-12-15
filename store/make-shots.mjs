@@ -262,9 +262,12 @@ async function capturePopup(set, status) {
   return { png, w: 340 * WEB.s, h: h * WEB.s };
 }
 
-// Scene 4: options.html, top of the page (the three connection paths).
+// Scene 4: options.html, top of the page (the four engines, built-in selected as on a fresh install).
 async function captureSettings(set) {
-  const tab = await openTab({ ...WEB, shot: shotConfig(set) });
+  const cfg = shotConfig(set);
+  cfg.packs = "available";
+  Object.assign(cfg.settings, { provider: "chrome-builtin", apiKey: "", model: "chrome" });
+  const tab = await openTab({ ...WEB, shot: cfg });
   await tab.goto(ORIGIN + "/ext/options.html");
   await tab.until(`!!document.querySelector("#pathCards .on")`, "settings page");
   await wait(300);
