@@ -622,7 +622,7 @@
     if (done) {
       const hit = total ? Math.round((state.cached / Math.max(1, state.cached + state.translated)) * 100) : 0;
       const tag = state.usedFallback ? tl(" · 备选") : "";
-      showHud("Transleaf · ¥" + state.cost.toFixed(4) + tl(" · 缓存 ") + hit + "%" + tag);
+      showHud("Transleaf" + (state.cost ? " · ¥" + state.cost.toFixed(4) : "") + tl(" · 缓存 ") + hit + "%" + tag);
       hideHudLater(2600);
     } else {
       // 进度比tl("翻译中…")更有用：长页面能看出卡住还是在走。最多 8 次/秒。
@@ -979,7 +979,7 @@
             const secs = msg.ms ? (msg.ms / 1000).toFixed(2) + "s" : "";
             status.textContent = msg.cached
               ? tl("已翻译过 · 免费")
-              : "¥" + Number(msg.cost || 0).toFixed(4) + (secs ? " · " + secs : "");
+              : [msg.cost ? "¥" + Number(msg.cost).toFixed(4) : "", secs].filter(Boolean).join(" · ");
           }
           // 把"这次是谁翻的"直接写在卡片上，省得猜
           if (footModel) {

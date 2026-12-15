@@ -273,7 +273,8 @@ function renderStatus() {
   if (!active) {
     $("#hint").textContent = tl("快捷键 {0}", SHORTCUT);
   } else if (count && progress >= count) {
-    $("#hint").textContent = tl("已翻译 {0} 段 · 本次约 ¥{1}", count, ((status && status.cost) || 0).toFixed(3));
+    const cost = (status && status.cost) || 0;
+    $("#hint").textContent = cost ? tl("已翻译 {0} 段 · 本次约 ¥{1}", count, cost.toFixed(3)) : tl("已翻译 {0} 段 · 免费", count);
   } else {
     $("#hint").textContent = tl("正在翻译{0}…", count ? " " + progress + "/" + count : "");
   }

@@ -44,6 +44,7 @@
   "显示原文": "Mostrar original",
   "快捷键 {0}": "Atalho {0}",
   "已翻译 {0} 段 · 本次约 ¥{1}": "{0} parágrafos traduzidos · cerca de ¥{1}",
+  "已翻译 {0} 段 · 免费": "{0} parágrafos traduzidos · grátis",
   "正在翻译{0}…": "Traduzindo{0}…",
   "正在打开…": "Abrindo…",
   "Transleaf · 设置": "Transleaf · Configurações",

@@ -44,6 +44,7 @@
   "显示原文": "Afficher l'original",
   "快捷键 {0}": "Raccourci {0}",
   "已翻译 {0} 段 · 本次约 ¥{1}": "{0} paragraphes traduits · env. ¥{1}",
+  "已翻译 {0} 段 · 免费": "{0} paragraphes traduits · gratuit",
   "正在翻译{0}…": "Traduction{0}…",
   "正在打开…": "Ouverture…",
   "Transleaf · 设置": "Transleaf · Paramètres",

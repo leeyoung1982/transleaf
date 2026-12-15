@@ -44,6 +44,7 @@
   "显示原文": "Original anzeigen",
   "快捷键 {0}": "Tastenkürzel {0}",
   "已翻译 {0} 段 · 本次约 ¥{1}": "{0} Absätze übersetzt · ca. ¥{1}",
+  "已翻译 {0} 段 · 免费": "{0} Absätze übersetzt · kostenlos",
   "正在翻译{0}…": "Wird übersetzt{0}…",
   "正在打开…": "Wird geöffnet…",
   "Transleaf · 设置": "Transleaf · Einstellungen",
