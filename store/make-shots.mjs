@@ -156,11 +156,12 @@ function shotConfig(set, extra = {}) {
   return Object.assign({
     navLang: set.navLang,
     version: MANIFEST.version,
-    modelLabel: "Qwen-MT-Flash",
+    modelLabel: set.navLang.startsWith("zh") ? "Chrome 内置翻译" : "Chrome built-in",
+    packs: "available",
     dict: dictFor(set),
     extBase: ORIGIN + "/ext/",
     settings: {
-      provider: "qwen-mt-intl", apiKey: "sk-demo-not-a-real-key", model: "qwen-mt-flash",
+      provider: "chrome-builtin", apiKey: "", model: "chrome",
       baseUrl: "", targetLang: set.target, mode: "bilingual", autoTranslate: false,
       selectionEnabled: true, siteAuto: { [set.host]: true },
     },
@@ -264,10 +265,7 @@ async function capturePopup(set, status) {
 
 // Scene 4: options.html, top of the page (the four engines, built-in selected as on a fresh install).
 async function captureSettings(set) {
-  const cfg = shotConfig(set);
-  cfg.packs = "available";
-  Object.assign(cfg.settings, { provider: "chrome-builtin", apiKey: "", model: "chrome" });
-  const tab = await openTab({ ...WEB, shot: cfg });
+  const tab = await openTab({ ...WEB, shot: shotConfig(set) });
   await tab.goto(ORIGIN + "/ext/options.html");
   await tab.until(`!!document.querySelector("#pathCards .on")`, "settings page");
   await wait(300);
