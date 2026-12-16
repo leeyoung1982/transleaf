@@ -1,4 +1,4 @@
-// 内置翻译 / DeepL / Hy-MT 云端：直接跑真实 background.js，chrome.*、Translator、网络打桩
+// 内置翻译 / DeepL / 其他翻译模型：直接跑真实 background.js，chrome.*、Translator、网络打桩
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -177,17 +177,17 @@ await ev('window.__deepl.status = 200; 1');
 r = await selection(DEEPL, EN(13));
 check('DeepL：划词可用', r.error === null && r.msgs.some((m) => m.type === 'delta' && /^\[ZH-HANS\]/.test(m.text)), r.error);
 
-// G. Hy-MT 云端：逐段、简单提示词、带 Key、计费
-const HY = Object.assign({}, BASE, { provider: 'hy-mt', apiKey: 'or-key', model: 'tencent/hy-mt2-7b', baseUrl: 'http://127.0.0.1:8787/v1' });
+// G. 其他翻译模型（兼容接口）：逐段、简单提示词、带 Key、计费
+const HY = Object.assign({}, BASE, { provider: 'mt-custom', apiKey: 'or-key', model: 'tencent/hy-mt2-7b', baseUrl: 'http://127.0.0.1:8787/v1' });
 r = await session(HY, [EN(14), EN(15)]);
 done = r.msgs.find((m) => m.type === 'done');
 call = r.fetched.find((f) => /chat\/completions/.test(f.url)) || {};
-check('Hy-MT：两段都有译文', r.error === null && finals(r).length === 2, r.error);
-check('Hy-MT：请求带上了 Key', call.auth === 'Bearer or-key', call.auth);
-check('Hy-MT：逐段请求而不是打包成 JSONL', r.fetched.length === 2 && !/1\|/.test(JSON.parse(call.body).messages.slice(-1)[0].content));
-check('Hy-MT：按价格计费', done && done.stats.cost > 0, done && String(done.stats.cost));
+check('其他翻译模型：两段都有译文', r.error === null && finals(r).length === 2, r.error);
+check('其他翻译模型：请求带上了 Key', call.auth === 'Bearer or-key', call.auth);
+check('其他翻译模型：逐段请求而不是打包成 JSONL', r.fetched.length === 2 && !/1\|/.test(JSON.parse(call.body).messages.slice(-1)[0].content));
+check('其他翻译模型：按价格计费', done && done.stats.cost > 0, done && String(done.stats.cost));
 const label = await ev(`window.__bg.priceFor(${JSON.stringify(HY)}).label`);
-check('Hy-MT：显示模型名', label === 'hy-mt2-7b', label);
+check('其他翻译模型：显示模型名', label === 'hy-mt2-7b', label);
 
 // H. 浏览器没有内置翻译时，内置引擎视为未配置
 await ev('delete window.Translator; 1');

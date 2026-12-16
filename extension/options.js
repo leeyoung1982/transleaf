@@ -27,7 +27,6 @@ const PRESETS = {
   "local-hy": { model: "", url: "http://localhost:11434/v1" },
   "chrome-builtin": { model: "chrome", url: "" },
   "deepl": { model: "deepl", url: "https://api.deepl.com" },
-  "hy-mt": { model: "tencent/hy-mt2-7b", url: "https://openrouter.ai/api/v1" },
   "mt-custom": { model: "", url: "" },
   "custom": { model: "", url: "" },
 };
@@ -35,8 +34,8 @@ const PRESETS = {
 const QWEN_NAMES = { "qwen-mt-cn": "千问AI平台", "qwen-mt": "阿里云百炼", "qwen-mt-intl": "QwenCloud 国际" };
 const isLocal = (p) => p === "local-hy" || p === "ollama";
 const isQwenId = (p) => (p || "").startsWith("qwen-mt");
-const MT_OTHERS = ["deepl", "hy-mt", "mt-custom"];
-const OPEN_ENDPOINT = ["hy-mt", "mt-custom", "custom"];
+const MT_OTHERS = ["deepl", "mt-custom"];
+const OPEN_ENDPOINT = ["mt-custom", "custom"];
 const pathOf = (p) => p === "chrome-builtin" ? "builtin"
   : (isQwenId(p) || MT_OTHERS.includes(p)) ? "mt"
   : isLocal(p) ? "local" : "llm";
@@ -396,7 +395,6 @@ function renderUI() {
   if (path === "mt") {
     $("#mtNote").textContent = {
       "deepl": tl("DeepL：老牌的专业翻译服务（封闭服务）。免费版和付费版的 Key 都可以用。"),
-      "hy-mt": tl("腾讯 Hy-MT：开源的翻译模型，这里通过 OpenRouter 调用，价格比 Qwen-MT 更低。"),
       "mt-custom": tl("任何提供 OpenAI 兼容接口的翻译模型：填入接口地址、模型名称和 Key。"),
     }[provider] || tl("通义千问 Qwen-MT：阿里云的翻译专用模型（封闭服务），便宜、快，翻译一篇长文章通常不到一分钱。");
   }
@@ -442,7 +440,6 @@ function renderUI() {
     "anthropic": "https://console.anthropic.com/settings/keys",
     "gemini": "https://aistudio.google.com/app/apikey",
     "deepl": "https://www.deepl.com/your-account/keys",
-    "hy-mt": "https://openrouter.ai/keys",
   }[provider] || "https://platform.qianwenai.com/";
   $("#keyLink").hidden = provider === "custom" || provider === "mt-custom";
   renderEffective();

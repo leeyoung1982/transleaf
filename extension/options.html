@@ -54,7 +54,6 @@
         <div class="chips" id="mtCards">
           <button type="button" data-provider="qwen-mt-cn">Qwen-MT</button>
           <button type="button" data-provider="deepl">DeepL</button>
-          <button type="button" data-provider="hy-mt">Hy-MT</button>
           <button type="button" data-provider="mt-custom">其他</button>
         </div>
         <div class="path-note" id="mtNote"></div>
@@ -106,8 +105,10 @@
         </div>
         <details class="path-note">
           <summary>还没有模型？</summary>
-          <div class="help">推荐两个开源的翻译模型。如果用 Ollama，在终端运行下面的命令就能下载：</div>
-          <div class="cmd"><span>腾讯 Hy-MT2 1.8B · 体积小，普通电脑可用</span><code>ollama pull hf.co/tencent/Hy-MT2-1.8B-GGUF:Q4_K_M</code><button class="ghost" type="button" data-copy>复制</button></div>
+          <div class="help">推荐几个开源的翻译模型。如果用 Ollama，在终端运行下面的命令就能下载：</div>
+          <div class="cmd"><span>腾讯 Hy-MT3 1.8B · 约 1.4 GB，8GB 内存可用；体积最小，适合常用语言</span><code>ollama pull hf.co/tencent/Hy-MT3-1.8B-GGUF:Q4_K_M</code><button class="ghost" type="button" data-copy>复制</button></div>
+          <div class="cmd"><span>腾讯 Hy-MT3 7B · 约 5.2 GB，建议 16GB 内存；质量更好</span><code>ollama pull hf.co/tencent/Hy-MT3-7B-GGUF:Q4_K_M</code><button class="ghost" type="button" data-copy>复制</button></div>
+          <div class="cmd"><span>腾讯 Hy-MT3 30B-A3B · 约 20 GB，建议 32GB 内存；系列旗舰，质量最好，适合专业需求</span><code>ollama pull hf.co/tencent/Hy-MT3-30B-A3B-GGUF:Q4_K_M</code><button class="ghost" type="button" data-copy>复制</button></div>
           <div class="cmd"><span>Google TranslateGemma 12B · 质量更高，建议 16GB 以上内存</span><code>ollama pull MedAIBase/TranslateGemma:12b</code><button class="ghost" type="button" data-copy>复制</button></div>
         </details>
       </div>
@@ -197,7 +198,6 @@
         <option value="anthropic">Claude</option>
         <option value="chrome-builtin">Chrome 内置翻译</option>
         <option value="deepl">DeepL</option>
-        <option value="hy-mt">Hy-MT · OpenRouter</option>
         <option value="mt-custom">其他翻译模型（兼容接口）</option>
         <option value="custom">自定义（兼容接口）</option>
         <option value="local-hy">本地模型</option>

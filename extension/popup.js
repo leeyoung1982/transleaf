@@ -69,7 +69,6 @@ function modelLabel(s) {
   if (!s) return tl("未选择");
   if (s.provider === "chrome-builtin") return tl("Chrome 内置翻译");
   if (s.provider === "deepl") return "DeepL";
-  if (s.provider === "hy-mt") return (s.model || "").split("/").pop() || "Hy-MT";
   if (s.provider === "local-hy") return ((s.model || "").split("/").pop() || tl("本地模型")) + tl("（本地）");
   if (/qwen-mt/i.test(s.model || "")) return "Qwen-MT-Flash";
   return s.model || tl("未选择");

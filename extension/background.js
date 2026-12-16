@@ -32,12 +32,11 @@ const PRESETS = {
   "ollama": { model: "qwen3:8b", url: "http://localhost:11434/v1" },
   "chrome-builtin": { model: "chrome", url: "" },
   "deepl": { model: "deepl", url: "https://api.deepl.com" },
-  "hy-mt": { model: "tencent/hy-mt2-7b", url: "https://openrouter.ai/api/v1" },
 };
 
 const builtinOk = () => typeof Translator !== "undefined";
 // 用"只翻译、不解释"的简单提示词逐段调用的翻译专用模型
-const isPlainMT = (p) => p.provider === "local-hy" || p.provider === "hy-mt" || p.provider === "mt-custom";
+const isPlainMT = (p) => p.provider === "local-hy" || p.provider === "mt-custom";
 
 
 /* ---------------- settings ---------------- */

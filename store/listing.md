@@ -20,7 +20,7 @@ WHAT IT DOES
 
 CHOOSE YOUR ENGINE
 • Chrome built-in translation (default): free, offline, no key. Basic quality, good for getting the gist. Needs desktop Chrome 138 or later; each language downloads a pack of about 80 MB on first use.
-• Translation models: Qwen-MT, DeepL, or the open-source Hy-MT. Qwen-MT and Hy-MT are cheap and fast; a long article usually costs a fraction of a cent.
+• Translation models: Qwen-MT or DeepL. Qwen-MT is cheap and fast; a long article usually costs a fraction of a cent.
 • General LLMs: OpenAI, DeepSeek, Gemini, Claude, or any OpenAI-compatible service.
 • Local models: any OpenAI-compatible local server, such as Ollama, llama.cpp or LM Studio. Free, and nothing leaves your computer.
 • Optional backup service that takes over automatically when the main one fails.
@@ -49,7 +49,7 @@ Transleaf 装上就能翻译网页：默认使用 Chrome 内置翻译，在你�
 
 翻译引擎任选
 • Chrome 内置翻译（默认）：免费、离线、不需要 Key。质量是基础水平，适合看懂大意。需要电脑版 Chrome 138 或更新版本；每种语言第一次使用时下载约 80 MB 的语言包。
-• 专用翻译模型：Qwen-MT、DeepL，或开源的 Hy-MT。Qwen-MT 和 Hy-MT 便宜、快，一篇长文章通常不到一分钱。
+• 专用翻译模型：Qwen-MT 或 DeepL。Qwen-MT 便宜、快，一篇长文章通常不到一分钱。
 • 通用大模型：OpenAI、DeepSeek、Gemini、Claude，或任何兼容 OpenAI 接口的服务。
 • 本地模型：任何兼容 OpenAI 接口的本地服务，例如 Ollama、llama.cpp、LM Studio。免费，内容不出本机。
 • 可以设置备用服务，主服务出错时自动接替。
@@ -78,7 +78,7 @@ Transleaf 安裝後就能翻譯網頁：預設使用 Chrome 內建翻譯，在�
 
 翻譯引擎任選
 • Chrome 內建翻譯（預設）：免費、可離線、不需要 Key。品質屬於基礎水準，適合看懂大意。需要電腦版 Chrome 138 或更新版本；每種語言第一次使用時會下載約 80 MB 的語言套件。
-• 專用翻譯模型：Qwen-MT、DeepL，或開源的 Hy-MT。Qwen-MT 和 Hy-MT 便宜、快速，一篇長文通常不到人民幣一分錢。
+• 專用翻譯模型：Qwen-MT 或 DeepL。Qwen-MT 便宜、快速，一篇長文通常不到人民幣一分錢。
 • 通用大模型：OpenAI、DeepSeek、Gemini、Claude，或任何相容 OpenAI 介面的服務。
 • 本機模型：任何相容 OpenAI 介面的本機服務，例如 Ollama、llama.cpp、LM Studio。免費，內容不離開你的電腦。
 • 可以設定備用服務，主服務出錯時自動接手。
@@ -107,7 +107,7 @@ Transleaf はインストールしてすぐにウェブを翻訳できます。�
 
 翻訳エンジンを選べます
 • Chrome 内蔵翻訳（標準）：無料・オフライン・キー不要。品質は基本的なレベルで、大意をつかむのに向いています。パソコン版 Chrome 138 以降が必要で、言語ごとに初回のみ約 80 MB の言語パックをダウンロードします。
-• 翻訳専用モデル：Qwen-MT、DeepL、オープンソースの Hy-MT。Qwen-MT と Hy-MT は安くて速く、長い記事でも通常 0.01 元未満です。
+• 翻訳専用モデル：Qwen-MT または DeepL。Qwen-MT は安くて速く、長い記事でも通常 0.01 元未満です。
 • 汎用 LLM：OpenAI、DeepSeek、Gemini、Claude のほか、OpenAI 互換のサービスならどれでも使えます。
 • ローカルモデル：Ollama、llama.cpp、LM Studio など、OpenAI 互換のローカルサーバーならどれでも。無料で、内容がパソコンの外に出ません。
 • 予備のサービスを設定しておくと、メインのサービスでエラーが起きたとき自動で切り替わります。
@@ -136,7 +136,7 @@ Transleaf는 설치하자마자 웹을 번역할 수 있습니다. 기본으로 
 
 번역 엔진 선택
 • Chrome 내장 번역(기본): 무료, 오프라인, 키 불필요. 품질은 기본 수준으로 대략적인 내용을 파악하기에 알맞습니다. 데스크톱 Chrome 138 이상이 필요하며, 언어마다 처음 사용할 때 약 80 MB의 언어 팩을 내려받습니다.
-• 번역 전용 모델: Qwen-MT, DeepL, 오픈 소스 Hy-MT. Qwen-MT와 Hy-MT는 저렴하고 빠르며, 긴 글 한 편도 보통 0.01위안이 채 들지 않습니다.
+• 번역 전용 모델: Qwen-MT 또는 DeepL. Qwen-MT는 저렴하고 빠르며, 긴 글 한 편도 보통 0.01위안이 채 들지 않습니다.
 • 범용 LLM: OpenAI, DeepSeek, Gemini, Claude, 그리고 OpenAI 호환 서비스라면 무엇이든 사용할 수 있습니다.
 • 로컬 모델: Ollama, llama.cpp, LM Studio 등 OpenAI 호환 로컬 서버라면 무엇이든. 무료이며 내용이 컴퓨터 밖으로 나가지 않습니다.
 • 예비 서비스를 설정해 두면 기본 서비스에 오류가 생겼을 때 자동으로 넘겨받습니다.

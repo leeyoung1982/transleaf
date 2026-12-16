@@ -94,7 +94,7 @@ PDF.js 使用本地打包的 `vendor/pdfjs`，不依赖外部 CDN。
 2. 点「检测模型」，从列表里选一个
 3. 按模型选「翻译专用模型」（Hy-MT、TranslateGemma）或「通用模型」（Qwen、Llama 等聊天模型），两者只是提示词不同
 
-- 还没有模型时，用 Ollama 的例子：`ollama pull hf.co/tencent/Hy-MT2-1.8B-GGUF:Q4_K_M` 或 `ollama pull MedAIBase/TranslateGemma:12b`
+- 还没有模型时，用 Ollama 的例子：`ollama pull hf.co/tencent/Hy-MT3-1.8B-GGUF:Q4_K_M` 或 `ollama pull MedAIBase/TranslateGemma:12b`
 - Ollama 默认不接受浏览器扩展的请求，需要设置环境变量 `OLLAMA_ORIGINS=chrome-extension://*` 后重启
 - 扩展会按段翻译；本地不计费，HUD 成本为 0
 
