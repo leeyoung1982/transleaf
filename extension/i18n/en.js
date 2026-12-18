@@ -254,7 +254,7 @@
   "Key 只保存在这台电脑上，不会经过 Transleaf 的服务器。": "Your key is stored only on this computer and never passes through Transleaf's servers.",
   "Hy-MT、TranslateGemma 这类模型选「翻译专用模型」；Qwen、Llama 这类聊天模型选「通用模型」。": "Choose “Translation model” for models such as Hy-MT or TranslateGemma, and “General model” for chat models such as Qwen or Llama.",
   "下载语言包": "Download language pack",
-  "专用翻译模型": "Translation AI",
+  "专用翻译模型": "Translation model",
   "其他": "Other",
   "其他翻译模型（兼容接口）": "Other translation model (compatible API)",
   "原文语言": "Source language",
