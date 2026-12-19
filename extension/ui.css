@@ -96,12 +96,12 @@ select:focus, input:focus { border-color: var(--accent); }
 
 /* ---------- popup ---------- */
 body.popup { width: 340px; }
-.top { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
+.top { display: flex; align-items: center; gap: 4px; padding: 12px 14px; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 15px; flex: 1; }
 .logo { width: 24px; height: 24px; display: block; }
 .icon-btn {
   width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted);
-  display: grid; place-items: center;
+  display: grid; place-items: center; text-decoration: none;
 }
 .icon-btn:hover { background: var(--track); color: var(--text); }
 .body { padding: 2px 14px 14px; }
@@ -218,7 +218,10 @@ details.card[open] summary { margin-bottom: 14px; }
 }
 .crafted-oops img { width: 28px; height: 28px; object-fit: contain; }
 .crafted b { color: var(--text); }
-.crafted-ver { margin-left: auto; font: 11px "SF Mono", "JetBrains Mono", ui-monospace, monospace; }
+.crafted-meta { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: 11px "SF Mono", "JetBrains Mono", ui-monospace, monospace; }
+.crafted-link { color: var(--muted); text-decoration: none; }
+.crafted-link:hover { color: var(--text); text-decoration: underline; }
+.crafted-ver { font: inherit; }
 .toast {
   position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0;
   background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 10px; font-size: 12.5px;
