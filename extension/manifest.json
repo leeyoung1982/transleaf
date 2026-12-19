@@ -57,7 +57,7 @@
     "toggle-translate": {
       "suggested_key": {
         "default": "Alt+T",
-        "mac": "Ctrl+Shift+Y"
+        "mac": "Command+Shift+Y"
       },
       "description": "__MSG_cmdToggle__"
     }

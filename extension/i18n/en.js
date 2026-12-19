@@ -53,7 +53,7 @@
 
   // ---- 设置页 ----
   "Transleaf · 设置": "Transleaf · Settings",
-  "Transleaf 设置": "Transleaf Settings",
+  "Transleaf™ 设置": "Transleaf™ Settings",
   "测试中…": "Testing…",
   "连接翻译服务": "Connect a translation service",
   "Transleaf 用你自己的 API Key 直接调用翻译服务。Key 只保存在这台电脑上，不会经过 Transleaf 的服务器。": "Transleaf calls the translation service directly with your own API key. The key is stored only on this computer and never passes through Transleaf's servers.",
@@ -117,6 +117,7 @@
   "备用服务": "Backup service",
   "主服务出错（断网、超时、限流）时自动改用备用服务。": "When the main service fails (offline, timeout, rate limit), the backup takes over automatically.",
   "开启": "On",
+  "未开启": "Off",
   "服务商": "Provider",
   "只保存在本机": "Stored on this computer only",
   "测试备用服务": "Test backup service",
@@ -125,7 +126,7 @@
   "导出设置": "Export settings",
   "导入设置": "Import settings",
   "清除本机保存的 Key": "Clear the saved key",
-  "· Butea Studio 出品": " · A Butea Studio product",
+  "· Butea Studio™ 出品": " · A Butea Studio™ product",
   "已保存": "Saved",
   "千问AI平台": "Qianwen AI Platform",
   "阿里云百炼": "Alibaba Cloud Bailian",
@@ -291,4 +292,5 @@
   "正在下载语言包 {0}%": "Downloading language pack {0}%",
   "第一次翻译这种语言，需要下载语言包（约 80 MB）": "First time with this language: downloading its language pack (about 80 MB)",
   "语言包下载失败：{0}": "Language pack download failed: {0}",
+  "首次翻译这种语言需要先下载语言包，请点上方「翻译本页」开始下载。": "This language needs a language pack on first use. Click “Translate this page” above to download it.",
 };

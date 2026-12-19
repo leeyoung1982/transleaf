@@ -27,7 +27,7 @@ const PRESETS = {
   "qwen-mt-intl": { model: "qwen-mt-flash", url: "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1" },
   "deepseek": { model: "deepseek-chat", url: "https://api.deepseek.com/v1" },
   "openai": { model: "gpt-5-mini", url: "https://api.openai.com/v1" },
-  "gemini": { model: "gemini-3-flash", url: "https://generativelanguage.googleapis.com/v1beta/openai" },
+  "gemini": { model: "gemini-3-flash-preview", url: "https://generativelanguage.googleapis.com/v1beta/openai" },
   "anthropic": { model: "claude-haiku-4-5", url: "https://api.anthropic.com" },
   "ollama": { model: "qwen3:8b", url: "http://localhost:11434/v1" },
   "chrome-builtin": { model: "chrome", url: "" },
@@ -37,6 +37,7 @@ const PRESETS = {
 const builtinOk = () => typeof Translator !== "undefined";
 // 用"只翻译、不解释"的简单提示词逐段调用的翻译专用模型
 const isPlainMT = (p) => p.provider === "local-hy" || p.provider === "mt-custom";
+const isLocalProvider = (p) => p === "local-hy" || p === "ollama";
 
 
 /* ---------------- settings ---------------- */
@@ -172,7 +173,7 @@ function profileOf(settings, which) {
 
 function usableProfile(p) {
   if (p.provider === "chrome-builtin") return builtinOk();
-  if (!p.baseUrl) return false;
+  if (p.provider !== "deepl" && !p.baseUrl) return false;
   return !!p.model && (!!p.apiKey || tlKeyless(p.provider));
 }
 
@@ -181,7 +182,7 @@ const LOCAL_COOLDOWN_MS = 60 * 1000;
 let localDownUntil = 0;
 
 async function localBreakerOpen(profile) {
-  if (profile.provider !== "local-hy") return false;
+  if (!isLocalProvider(profile.provider)) return false;
   if (Date.now() < localDownUntil) return true;
   try {
     const got = await chrome.storage.session.get("local_down_until");
@@ -216,10 +217,10 @@ async function runProvider(profile, pending, target, port, ctx, usage) {
     else if (isQwenMT(profile)) out = await runQwen(profile, pending, target, port, ctx, usage, price);
     else if (isPlainMT(profile)) out = await runLocal(profile, pending, target, port, ctx, usage, price);
     else out = await runGeneral(profile, pending, target, port, ctx, usage, price);
-    if (profile.provider === "local-hy") markLocalUp();
+    if (isLocalProvider(profile.provider)) markLocalUp();
     return out;
   } catch (e) {
-    if (profile.provider === "local-hy" && !e.localDown) markLocalDown();
+    if (isLocalProvider(profile.provider) && !e.localDown) markLocalDown();
     throw e;
   }
 }
@@ -351,10 +352,10 @@ async function runSelection(port, msg, ctx) {
   } else {
     try {
       await tryOnce(primary);
-      if (primary.provider === "local-hy") markLocalUp();
+      if (isLocalProvider(primary.provider)) markLocalUp();
     } catch (e) {
       if (ctx.cancelled()) throw e;
-      if (primary.provider === "local-hy") markLocalDown();
+      if (isLocalProvider(primary.provider)) markLocalDown();
       if (!canFallback) throw e;
       served = fallback;
       fellBack = true;
@@ -493,8 +494,10 @@ async function runSession(port, msg, ctx) {
     const fbCached = await cacheGetMany(fbKeys);
     const todo = [];
     pending.forEach((it, k) => {
-      if (fbCached[k] && fbCached[k].text) post(paced, { type: "seg", index: it.index, text: fbCached[k].text, cached: true });
-      else { it.key = fbKeys[k]; todo.push(it); }
+      if (fbCached[k] && fbCached[k].text) {
+        post(paced, { type: "seg", index: it.index, text: fbCached[k].text, cached: true });
+        cachedCount++;
+      } else { it.key = fbKeys[k]; todo.push(it); }
     });
     if (todo.length) await runProvider(fallback, todo, target, paced, ctx, usage);
   }
@@ -741,7 +744,7 @@ async function runQwen(settings, pending, target, port, ctx, usage, price) {
           ok = true;
         }
       } catch (e) {
-        if (isRateLimit(e) || ctx.cancelled) throw e;
+        if (ctx.cancelled || isFatalProviderError(e)) throw e;
         // 段数对不上或模型不支持合并：退回逐段
       }
       if (!ok && !ctx.cancelled) {
@@ -1138,22 +1141,25 @@ async function readSSE(res, onEvent) {
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buf = "";
+  const flush = (ev) => {
+    let data = "";
+    for (const raw of ev.split(/\r?\n/)) {
+      if (raw.startsWith("data:")) data += raw.slice(5).trim();
+    }
+    if (!data || data === "[DONE]") return;
+    let j; try { j = JSON.parse(data); } catch (_) { return; }
+    onEvent(j);
+  };
   while (true) {
     const r = await reader.read();
     if (r.done) break;
     buf += decoder.decode(r.value, { stream: true });
     const events = buf.split(/\r?\n\r?\n/);
     buf = events.pop() || "";
-    for (const ev of events) {
-      let data = "";
-      for (const raw of ev.split(/\r?\n/)) {
-        if (raw.startsWith("data:")) data += raw.slice(5).trim();
-      }
-      if (!data || data === "[DONE]") continue;
-      let j; try { j = JSON.parse(data); } catch (_) { continue; }
-      onEvent(j);
-    }
+    for (const ev of events) flush(ev);
   }
+  buf += decoder.decode();
+  if (buf.trim()) flush(buf);
 }
 
 /* ---------------- prompt / urls ---------------- */
@@ -1187,7 +1193,7 @@ function normalizeMessagesUrl(base) {
 /* ---------------- cost ---------------- */
 function priceFor(s) {
   if (s.provider === "chrome-builtin") return { in: 0, out: 0, label: tl("Chrome 内置翻译") };
-  if (s.provider === "local-hy") return { in: 0, out: 0, label: ((s.model || "").split("/").pop() || tl("本地模型")) + tl("（本地）") };
+  if (isLocalProvider(s.provider)) return { in: 0, out: 0, label: ((s.model || "").split("/").pop() || tl("本地模型")) + tl("（本地）") };
   // DeepL 按字符计费：免费版不花钱，付费版按约 $25 / 百万字符估算
   if (s.provider === "deepl") return { in: 0, out: 0, perChar: /:fx$/.test(s.apiKey || "") ? 0 : 180, label: "DeepL" };
   const m = (s.model || "").toLowerCase();
@@ -1234,7 +1240,7 @@ function openDB() {
       if (!req.result.objectStoreNames.contains("cache")) req.result.createObjectStore("cache");
     };
     req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onerror = () => { dbPromise = null; reject(req.error); };
   });
   return dbPromise;
 }

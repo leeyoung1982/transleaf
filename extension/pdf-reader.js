@@ -204,8 +204,25 @@ function settingsTarget(s) {
   return (s && s.targetLang) || tlDefaultTarget();
 }
 
+const hasBuiltin = () => typeof Translator !== "undefined";
+function usableProf(p) {
+  if (!p) return false;
+  if (p.provider === "chrome-builtin") return hasBuiltin();
+  if (p.provider !== "deepl" && !p.baseUrl) return false;
+  return !!p.model && (!!p.apiKey || tlKeyless(p.provider));
+}
 function hasCredentials(s) {
-  return !!(s && (s.apiKey || tlKeyless(s.provider)));
+  if (!s) return false;
+  if (usableProf({ provider: s.provider, apiKey: s.apiKey, model: s.model, baseUrl: s.baseUrl })) return true;
+  if (!s.fallbackEnabled) return false;
+  const fp = s.fallbackProvider || "qwen-mt-cn";
+  const qwen = fp.startsWith("qwen-mt");
+  return usableProf({
+    provider: fp,
+    apiKey: s.fallbackApiKey || "",
+    model: s.fallbackModel || (qwen ? "qwen-mt-flash" : ""),
+    baseUrl: s.fallbackBaseUrl || (qwen ? "https://maas.qianwenaiapi.com/compatible-mode/v1" : ""),
+  });
 }
 
 async function getSettings() {
@@ -248,7 +265,7 @@ function renderBlocks() {
 function updateStats() {
   const st = state.stats.get(state.page);
   if (!st) { setStatus(state.blocks.length ? tl("{0} 段", state.blocks.length) : ""); return; }
-  setStatus(`${tl("{0} 段", state.blocks.length)} · ${fmtCost(st.cost)}${st.cached ? tl(" · 缓存") : ""}`);
+  setStatus(`${tl("{0} 段", state.blocks.length)}${st.cost ? " · " + fmtCost(st.cost) : ""}${st.cached ? tl(" · 缓存") : ""}`);
 }
 
 function setTrans(index, text, final) {
@@ -275,7 +292,45 @@ function showError(msg) {
   toast(msg, 4200);
 }
 
-async function translatePage(force = false) {
+async function ensurePdfPack(s, sampleText, targetLang, allowDownload, onProgress) {
+  if (!s || s.provider !== "chrome-builtin" || !hasBuiltin() || !sampleText) return true;
+  let src = "";
+  try {
+    if (typeof LanguageDetector !== "undefined" && (await LanguageDetector.availability()) === "available") {
+      const top = (await (await LanguageDetector.create()).detect(sampleText.slice(0, 2000)))[0];
+      if (top && top.detectedLanguage !== "und" && top.confidence >= 0.5) src = top.detectedLanguage;
+    }
+  } catch (_) {}
+  if (!src) src = tlGuessLang(sampleText);
+  if (/^zh/i.test(src)) src = tlGuessLang(sampleText) === "zh-Hant" ? "zh-Hant" : "zh";
+  const tgt = tlLangBcp(targetLang);
+  if (!src || !tgt || src === tgt) return true;
+  let st = "";
+  try { st = await Translator.availability({ sourceLanguage: src, targetLanguage: tgt }); } catch (_) {}
+  if (st !== "downloadable" && st !== "downloading") return true;
+  if (!allowDownload) {
+    toast(tl("首次翻译这种语言需要先下载语言包，请点上方「翻译本页」开始下载。"), 4500);
+    return false;
+  }
+  if (onProgress) onProgress(0);
+  try {
+    await Translator.create({
+      sourceLanguage: src,
+      targetLanguage: tgt,
+      monitor(m) {
+        m.addEventListener("downloadprogress", (e) => {
+          if (onProgress) onProgress(Math.round((e.loaded || 0) * 100));
+        });
+      },
+    });
+    return true;
+  } catch (e) {
+    toast(tl("语言包下载失败：{0}", (e && e.message) || ""), 4500);
+    return false;
+  }
+}
+
+async function translatePage(force = false, fromClick = false) {
   if (!state.pdf || state.translating) return;
   if (!state.blocks.length) { toast(tl("本页没有可翻译的文字")); return; }
   if (state.translations.has(state.page) && !force) { renderBlocks(); updateStats(); return; }
@@ -286,12 +341,27 @@ async function translatePage(force = false) {
     toast(tl("请先在设置里连接翻译服务"));
     return;
   }
+  const target = settingsTarget(s);
+  const sampleText = state.blocks.map((b) => b.text).join("\n").slice(0, 2000);
+  let notified = false;
+  const packOk = await ensurePdfPack(s, sampleText, target, fromClick, (pct) => {
+    if (!notified) {
+      notified = true;
+      el.translateBtn.disabled = true;
+      toast(tl("第一次翻译这种语言，需要下载语言包（约 80 MB）"), 3500);
+    }
+    el.translateBtn.textContent = tl("正在下载语言包 {0}%", pct);
+  });
+  if (!packOk) {
+    el.translateBtn.disabled = false;
+    el.translateBtn.textContent = tl("翻译本页");
+    return;
+  }
   state.translating = true;
   el.translateBtn.disabled = true;
   el.translateBtn.textContent = tl("翻译中…");
   renderBlocks();
 
-  const target = settingsTarget(s);
   const pageAtStart = state.page;
   let acc = [];
   let finished = false;
@@ -522,7 +592,7 @@ async function openPdf(data, name) {
   try {
     if (state.pdf) { try { state.pdf.destroy(); } catch (_) {} }
     if (state.port) { try { state.port.disconnect(); } catch (_) {} state.port = null; }
-    state.pdf = null; state.page = 1; state.blocks = []; state.translations.clear(); state.stats.clear();
+    state.pdf = null; state.page = 1; state.blocks = []; state.translations.clear(); state.stats.clear(); state.ocrPages.clear(); hideSelPop(); closeSelCard();
     state.translating = false; state.name = name || "PDF";
     el.translateBtn.disabled = false; el.translateBtn.textContent = tl("翻译本页");
     el.dropzone.hidden = true; el.viewer.hidden = false;
@@ -778,6 +848,15 @@ async function translateSelection() {
   el.selFoot.textContent = "";
   placeSelCard(state.selRect || { left: 20, top: 20, bottom: 60 });
 
+  const target = s.targetLang || tlDefaultTarget();
+  const packOk = await ensurePdfPack(s, text, target, true, (pct) => {
+    el.selBody.textContent = tl("正在下载语言包 {0}%", pct);
+  });
+  if (!packOk) {
+    el.selCard.hidden = true;
+    return;
+  }
+
   let port;
   try {
     port = chrome.runtime.connect({ name: "butea-selection" });
@@ -792,9 +871,16 @@ async function translateSelection() {
     if (msg.type === "delta") {
       acc += msg.text || "";
       el.selBody.textContent = acc;
+    } else if (msg.type === "reset") {
+      acc = "";
+      el.selBody.textContent = tl("翻译中…");
+      el.selBody.classList.remove("error");
     } else if (msg.type === "done") {
       el.selBody.textContent = acc || "—";
-      el.selFoot.textContent = msg.cached ? tl("缓存命中 · 0 token") : "¥" + Number(msg.cost || 0).toFixed(4) + tl(" · 仅本次");
+      const cost = Number(msg.cost || 0);
+      el.selFoot.textContent = msg.cached
+        ? tl("缓存命中 · 0 token")
+        : cost ? fmtCost(cost) + tl(" · 仅本次") : (msg.label || "");
       try { port.disconnect(); } catch (_) {}
       state.selPort = null;
     } else if (msg.type === "error") {
@@ -808,7 +894,7 @@ async function translateSelection() {
   port.onDisconnect.addListener(() => {
     if (state.selPort === port) state.selPort = null;
   });
-  port.postMessage({ type: "start", text, targetLang: s.targetLang || tlDefaultTarget() });
+  port.postMessage({ type: "start", text, targetLang: target });
 }
 
 function bind() {
@@ -841,7 +927,7 @@ function bind() {
   el.zoomIn.addEventListener("click", () => { state.fit = false; state.scale = Math.min(3.5, state.scale + 0.15); renderPage(state.page); });
   el.zoomOut.addEventListener("click", () => { state.fit = false; state.scale = Math.max(0.4, state.scale - 0.15); renderPage(state.page); });
   el.fitBtn.addEventListener("click", () => { state.fit = true; renderPage(state.page); });
-  el.translateBtn.addEventListener("click", () => translatePage(true));
+  el.translateBtn.addEventListener("click", () => translatePage(true, true));
   el.ocrBtn.addEventListener("click", ocrCurrentPage);
   el.selTranslate.addEventListener("click", translateSelection);
   el.selClose.addEventListener("click", closeSelCard);

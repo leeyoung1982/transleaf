@@ -31,18 +31,25 @@ async function detectPdfFromTab(tab) {
   if (!raw) return "";
   const direct = obviousPdfUrl(raw);
   if (direct) return direct;
+  // 普通网页已注入 content script，确定不是 PDF，不再发带 cookie 的探测请求
+  if (status && status.supported) return "";
   // 有些 PDF 链接没有 .pdf 后缀（下载接口、签名链接），用 HEAD 看内容类型。
   if (/^https?:/i.test(raw)) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 3000);
     try {
-      const res = await fetch(raw, { method: "HEAD", credentials: "include" });
+      const res = await fetch(raw, { method: "HEAD", credentials: "include", signal: ctl.signal });
       const type = (res.headers.get("content-type") || "").toLowerCase();
       if (type.includes("application/pdf")) return raw;
     } catch (_) {
       try {
-        const res = await fetch(raw, { method: "GET", headers: { Range: "bytes=0-0" }, credentials: "include" });
+        const res = await fetch(raw, { method: "GET", headers: { Range: "bytes=0-0" }, credentials: "include", signal: ctl.signal });
         const type = (res.headers.get("content-type") || "").toLowerCase();
+        if (res.body && res.body.cancel) res.body.cancel().catch(() => {});
         if (type.includes("application/pdf")) return raw;
       } catch (_) {}
+    } finally {
+      clearTimeout(timer);
     }
   }
   return "";
@@ -69,7 +76,7 @@ function modelLabel(s) {
   if (!s) return tl("未选择");
   if (s.provider === "chrome-builtin") return tl("Chrome 内置翻译");
   if (s.provider === "deepl") return "DeepL";
-  if (s.provider === "local-hy") return ((s.model || "").split("/").pop() || tl("本地模型")) + tl("（本地）");
+  if (s.provider === "local-hy" || s.provider === "ollama") return ((s.model || "").split("/").pop() || tl("本地模型")) + tl("（本地）");
   if (/qwen-mt/i.test(s.model || "")) return "Qwen-MT-Flash";
   return s.model || tl("未选择");
 }
@@ -88,6 +95,7 @@ function fallbackView(s) {
 function usable(m) {
   if (!m) return false;
   if (m.provider === "chrome-builtin") return hasBuiltin();
+  if (m.provider !== "deepl" && !m.baseUrl) return false;
   return !!m.model && (!!m.apiKey || tlKeyless(m.provider));
 }
 
@@ -113,7 +121,7 @@ function bindModelMenu() {
 function renderProvider() {
   const el = $("#providerLabel");
   const builtin = settings.provider === "chrome-builtin";
-  const primaryOk = builtin ? hasBuiltin() : !!(settings.apiKey || tlKeyless(settings.provider));
+  const primaryOk = usable(primaryView(settings));
   const fb = fallbackView(settings);
   const hasFallback = !!settings.fallbackEnabled && usable(fb);
   const ready = primaryOk || hasFallback;
@@ -144,9 +152,15 @@ function renderModelMenu() {
   const items = [];
   const primary = primaryView(settings);
   const fb = fallbackView(settings);
-  items.push({ slot: "primary", label: modelLabel(primary), hint: tl("正在使用"), ok: true, active: true });
-  if (usable(fb)) {
-    items.push({ slot: "fallback", label: modelLabel(fb), hint: settings.fallbackEnabled ? tl("备用 · 出错时自动接替") : tl("备用"), ok: true, active: false });
+  const primaryOk = usable(primary);
+  const fbOk = usable(fb);
+  if (primaryOk) {
+    items.push({ slot: "primary", label: modelLabel(primary), hint: tl("正在使用"), ok: true, active: true });
+    if (fbOk) {
+      items.push({ slot: "fallback", label: modelLabel(fb), hint: settings.fallbackEnabled ? tl("备用 · 出错时自动接替") : tl("备用"), ok: true, active: false });
+    }
+  } else if (fbOk) {
+    items.push({ slot: "fallback", label: modelLabel(fb), hint: tl("正在使用"), ok: true, active: true });
   }
   list.innerHTML = "";
   items.forEach((it) => {
@@ -172,7 +186,7 @@ function renderModelMenu() {
 async function pickModel(slot) {
   $("#modelMenu").hidden = true;
   $("#providerLabel").setAttribute("aria-expanded", "false");
-  if (slot !== "fallback") return;
+  if (slot !== "fallback" || !usable(primaryView(settings))) return;
   const p = primaryView(settings);
   const f = fallbackView(settings);
   const next = Object.assign({}, settings, {
@@ -358,7 +372,6 @@ function bind() {
 
   $("#pdfBtn").addEventListener("click", async () => {
     const btn = $("#pdfBtn");
-    const label = btn.textContent;
     btn.disabled = true;
     btn.textContent = tl("正在打开…");
     let pdf = "";

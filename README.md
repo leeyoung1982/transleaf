@@ -1,4 +1,4 @@
-# Transleaf
+# Transleaf™
 
 AI translation for Chrome that works out of the box, with your own model when you want better quality: bilingual web pages, selection translation, X posts, and a bilingual PDF reader with OCR.
 
@@ -24,4 +24,4 @@ No build step. The `qa/` folder holds headless-Chrome regression scripts; see [q
 
 ---
 
-Crafted by Butea Studio.
+Crafted by Butea Studio™.

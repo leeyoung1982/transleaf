@@ -33,7 +33,7 @@ PRIVATE BY DESIGN
 • Open source under the MIT licence.
 
 GETTING STARTED
-Install, click the Transleaf icon and choose “Translate this page”, or press Alt+T (Ctrl+Shift+Y on Mac). The first time, Chrome downloads a language pack. To use your own model, open Settings and pick another engine.
+Install, click the Transleaf icon and choose “Translate this page”, or press Alt+T (Cmd+Shift+Y on Mac). The first time, Chrome downloads a language pack. To use your own model, open Settings and pick another engine.
 
 ## Detailed description — 简体中文
 
@@ -62,7 +62,7 @@ Transleaf 装上就能翻译网页：默认使用 Chrome 内置翻译，在你�
 • 以 MIT 协议开源。
 
 开始使用
-安装后在任意网页点 Transleaf 图标，选「翻译本页」，或按 Alt+T（Mac 为 Ctrl+Shift+Y）。第一次使用时 Chrome 会下载语言包。想用自己的模型，打开设置换一种引擎即可。
+安装后在任意网页点 Transleaf 图标，选「翻译本页」，或按 Alt+T（Mac 为 Cmd+Shift+Y）。第一次使用时 Chrome 会下载语言包。想用自己的模型，打开设置换一种引擎即可。
 
 ## Detailed description — 繁體中文
 
@@ -91,7 +91,7 @@ Transleaf 安裝後就能翻譯網頁：預設使用 Chrome 內建翻譯，在�
 • 以 MIT 授權開源。
 
 開始使用
-安裝後在任何網頁點 Transleaf 圖示，選「翻譯本頁」，或按 Alt+T（Mac 為 Ctrl+Shift+Y）。第一次使用時 Chrome 會下載語言套件。想用自己的模型，開啟設定換一種引擎即可。
+安裝後在任何網頁點 Transleaf 圖示，選「翻譯本頁」，或按 Alt+T（Mac 為 Cmd+Shift+Y）。第一次使用時 Chrome 會下載語言套件。想用自己的模型，開啟設定換一種引擎即可。
 
 ## Detailed description — 日本語
 
@@ -120,7 +120,7 @@ Transleaf はインストールしてすぐにウェブを翻訳できます。�
 • MIT ライセンスのオープンソースです。
 
 使い始めるには
-インストールしたら、任意のページで Transleaf のアイコンをクリックして「このページを翻訳」を選ぶか、Alt+T（Mac は Ctrl+Shift+Y）を押してください。初回は Chrome が言語パックをダウンロードします。自分のモデルを使いたいときは、設定を開いて別のエンジンを選びます。
+インストールしたら、任意のページで Transleaf のアイコンをクリックして「このページを翻訳」を選ぶか、Alt+T（Mac は Cmd+Shift+Y）を押してください。初回は Chrome が言語パックをダウンロードします。自分のモデルを使いたいときは、設定を開いて別のエンジンを選びます。
 
 ## Detailed description — 한국어
 
@@ -149,7 +149,7 @@ Transleaf는 설치하자마자 웹을 번역할 수 있습니다. 기본으로 
 • MIT 라이선스 오픈 소스입니다.
 
 시작하기
-설치한 뒤 아무 페이지에서나 Transleaf 아이콘을 눌러 '이 페이지 번역'을 선택하거나 Alt+T(Mac은 Ctrl+Shift+Y)를 누르세요. 처음에는 Chrome이 언어 팩을 내려받습니다. 내 모델을 쓰고 싶다면 설정을 열어 다른 엔진을 고르면 됩니다.
+설치한 뒤 아무 페이지에서나 Transleaf 아이콘을 눌러 '이 페이지 번역'을 선택하거나 Alt+T(Mac은 Cmd+Shift+Y)를 누르세요. 처음에는 Chrome이 언어 팩을 내려받습니다. 내 모델을 쓰고 싶다면 설정을 열어 다른 엔진을 고르면 됩니다.
 
 ## Privacy tab
 
@@ -178,12 +178,10 @@ The public URL of PRIVACY.md in the GitHub repository.
 
 No account or key is needed. On desktop Chrome 138 or later the extension uses Chrome's built-in on-device translation by default.
 
-Note for us, not for the form: the default target language follows the browser language, so a reviewer with an English browser must open a non-English page. If we also give a cloud key, it must work from overseas (OpenRouter, QwenCloud International, OpenAI or DeepSeek), be spend-capped, and be revoked after approval. Screenshots and the promo tile must be JPG or 24-bit PNG without an alpha channel.
+Note for us, not for the form: the default target language follows the browser language, so a reviewer with an English browser must open a non-English page. Submit with the built-in engine only (no cloud key). Only provide a temporary, spend-capped overseas key (DeepL, QwenCloud International, OpenAI or DeepSeek) in the form if review explicitly asks for one, and revoke it after approval. Screenshots and the promo tile must be JPG or 24-bit PNG without an alpha channel.
 
-1. After installation the Settings page opens with "Chrome built-in translation" already selected. Nothing needs to be configured.
-2. Open a page that is not in your browser's language, for example a Spanish or Japanese Wikipedia article. Click the extension icon and choose "Translate this page" (shortcut: Alt+T, or Ctrl+Shift+Y on Mac).
+1. After installation the Settings page opens with "Chrome built-in" already selected. Nothing needs to be configured.
+2. Open a page that is not in your browser's language, for example a Spanish or Japanese Wikipedia article. Click the extension icon and choose "Translate this page" (once the language pack is downloaded, you can also toggle with Alt+T, or Cmd+Shift+Y on Mac).
 3. The first time, the button shows "Downloading language pack" while Chrome fetches about 80 MB; translation starts by itself when it finishes, and translations appear under each paragraph.
 4. Select a sentence and click the leaf button to see selection translation.
 5. Extension icon → "Translate a PDF" opens the bilingual PDF reader.
-
-Optional, to test a cloud engine: Settings → "Translation models" → choose a service, paste this key and click "Save and test": [optional temporary, spend-capped key]

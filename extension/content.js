@@ -198,6 +198,7 @@
     const next = el.nextElementSibling;
     const oldHost = next && next.classList.contains("butea-host") ? next : el.querySelector(":scope > .butea-host");
     if (oldHost) oldHost.remove();
+    if (el.__buteaCleanup) { el.__buteaCleanup(); el.__buteaCleanup = null; }
     el.__buteaHost = null;
     el.__buteaSlots = null;
     el.removeAttribute("data-butea-src");
@@ -310,6 +311,7 @@
         if (host && el.getAttribute("data-butea-hash") === hash) return;
         // 文本变化，或 React 重渲染把译文节点删了：先清理再重翻
         if (host) host.remove();
+        if (el.__buteaCleanup) { el.__buteaCleanup(); el.__buteaCleanup = null; }
         el.removeAttribute("data-butea-src");
         el.removeAttribute("data-butea-hash");
       }
@@ -518,6 +520,11 @@
     };
     item.el.addEventListener("mouseenter", show);
     item.el.addEventListener("mouseleave", hide);
+    item.el.__buteaCleanup = () => {
+      clearTimeout(hideTimer);
+      item.el.removeEventListener("mouseenter", show);
+      item.el.removeEventListener("mouseleave", hide);
+    };
     host.addEventListener("mouseenter", show);
     host.addEventListener("mouseleave", hide);
     if (state.mode === "hover") host.style.display = "none";
@@ -1110,8 +1117,9 @@
         if (!item) return;
         item.txt.textContent = msg.text;
         item.box.classList.remove("pending");
-        if (!state.seen.has(msg.index)) {
-          state.seen.add(msg.index);
+        const gIdx = offset + msg.index;
+        if (!state.seen.has(gIdx)) {
+          state.seen.add(gIdx);
           if (msg.cached) state.cachedLive++;
           updateHud();
         }
@@ -1123,8 +1131,9 @@
         setSourceHidden(item, false);
         item.box.remove();
         if (item.host && item.host.shadowRoot && !item.host.shadowRoot.querySelector(".box")) item.host.remove();
-        if (!state.seen.has(msg.index)) {
-          state.seen.add(msg.index);
+        const gIdx = offset + msg.index;
+        if (!state.seen.has(gIdx)) {
+          state.seen.add(gIdx);
           updateHud();
         }
       } else if (msg.type === "done") {
@@ -1168,6 +1177,18 @@
     return data.butea_settings || {};
   }
 
+  function hasAnyProvider(s) {
+    if (!s) return false;
+    if (s.apiKey || tlKeyless(s.provider)) return true;
+    if (!s.fallbackEnabled) return false;
+    const fp = s.fallbackProvider || "qwen-mt-cn";
+    if (fp === "chrome-builtin") return true;
+    const qwen = fp.startsWith("qwen-mt");
+    const fbModel = s.fallbackModel || (qwen ? "qwen-mt-flash" : "");
+    const fbUrl = s.fallbackBaseUrl || (qwen ? "https://maas.qianwenaiapi.com/compatible-mode/v1" : "");
+    return !!fbModel && (fp === "deepl" || !!fbUrl) && !!(s.fallbackApiKey || tlKeyless(fp));
+  }
+
   async function toggle() {
     if (state.active) return restore();
     if (state.errorBanner) {
@@ -1176,7 +1197,7 @@
     }
 
     const settings = await getSettings();
-    if (!settings.apiKey && !tlKeyless(settings.provider)) {
+    if (!hasAnyProvider(settings)) {
       showHud("Transleaf · " + tl("先在设置里填 API Key"), "warn");
       chrome.runtime.sendMessage({ type: "open-options" }).catch(() => {});
       return;
@@ -1225,6 +1246,7 @@
     state.ports.clear();
     document.querySelectorAll(".butea-host").forEach((h) => h.remove());
     document.querySelectorAll("[data-butea-src]").forEach((el) => {
+      if (el.__buteaCleanup) { el.__buteaCleanup(); el.__buteaCleanup = null; }
       el.removeAttribute("data-butea-src");
       el.removeAttribute("data-butea-hash");
       el.__buteaHost = null;
@@ -1324,7 +1346,7 @@
   getSettings().then((s) => {
     state.settings = s;
     state.selectionEnabled = s.selectionEnabled !== false;
-    if (siteAutoEnabled(s) && (s.apiKey || tlKeyless(s.provider))) {
+    if (siteAutoEnabled(s) && hasAnyProvider(s)) {
       setTimeout(() => { if (!state.active) toggle(); }, 1200);
     }
   });

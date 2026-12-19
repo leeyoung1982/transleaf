@@ -336,7 +336,7 @@ function composeHtml({ caption, label, view, popup, toolbarIcon }) {
     box-shadow: 0 0 0 1px rgba(32,36,38,.12), 0 14px 38px rgba(32,36,38,.26); }
 </style></head><body>
   <div class="cap">${caption}</div>
-  <div class="brand"><img src="${ICON}" alt="">Transleaf</div>
+  <div class="brand"><img src="${ICON}" alt="">Transleaf™</div>
   <div class="win">
     <div class="bar"><div class="dots"><i></i><i></i><i></i></div>
       <div class="addr"><span>${label}</span></div>
@@ -355,10 +355,11 @@ function promoHtml() {
   .row { display: flex; align-items: center; gap: 18px; }
   .row img { width: 84px; height: 84px; }
   .name { font-size: 50px; font-weight: 700; letter-spacing: -.02em; }
+  .name sup { font-size: 20px; font-weight: 500; vertical-align: super; margin-left: 2px; }
   .rule { width: 44px; height: 4px; border-radius: 2px; background: #FF5A05; margin: 22px 0 16px; }
   .tag { font-size: 19px; color: #4A4E50; }
 </style></head><body><div class="box">
-  <div class="row"><img src="${ICON}" alt=""><div class="name">Transleaf</div></div>
+  <div class="row"><img src="${ICON}" alt=""><div class="name">Transleaf<sup>™</sup></div></div>
   <div class="rule"></div>
   <div class="tag">Read the web in two languages</div>
 </div></body></html>`;

@@ -11,3 +11,6 @@ qa/prof-*/
 
 # 内部交接文档，含私有部署信息，不进仓库
 HANDOFF.md
+
+# Chrome Web Store 上传包产物
+dist/

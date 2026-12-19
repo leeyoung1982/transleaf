@@ -21,7 +21,7 @@ const PRESETS = {
   "qwen-mt-intl": { model: "qwen-mt-flash", url: "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1" },
   "deepseek": { model: "deepseek-chat", url: "https://api.deepseek.com/v1" },
   "openai": { model: "gpt-5-mini", url: "https://api.openai.com/v1" },
-  "gemini": { model: "gemini-3-flash", url: "https://generativelanguage.googleapis.com/v1beta/openai" },
+  "gemini": { model: "gemini-3-flash-preview", url: "https://generativelanguage.googleapis.com/v1beta/openai" },
   "anthropic": { model: "claude-haiku-4-5", url: "https://api.anthropic.com" },
   "ollama": { model: "qwen3:8b", url: "http://localhost:11434/v1" },
   "local-hy": { model: "", url: "http://localhost:11434/v1" },
@@ -181,7 +181,20 @@ async function probe(s) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 15000);
   try {
-    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: ctl.signal });
+    let res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: ctl.signal });
+    // GPT-5 / o 系列兼容：max_tokens → max_completion_tokens
+    if (!res.ok && !isA && !qwen && res.status === 400) {
+      const txt = await res.text().catch(() => "");
+      if (/max_completion_tokens|max_tokens|temperature|unsupported/i.test(txt)) {
+        delete body.max_tokens;
+        delete body.temperature;
+        body.max_completion_tokens = 16;
+        res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: ctl.signal });
+        if (!res.ok) return { ok: false, status: res.status, text: explain(res.status, await res.text().catch(() => txt)) };
+        return { ok: true, text: tl("✓ 连接成功") };
+      }
+      return { ok: false, status: res.status, text: explain(res.status, txt) };
+    }
     if (!res.ok) return { ok: false, status: res.status, text: explain(res.status, await res.text().catch(() => "")) };
     return { ok: true, text: tl("✓ 连接成功") };
   } catch (e) {
@@ -595,7 +608,7 @@ $("#packTgt").addEventListener("change", refreshPack);
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-copy]");
   if (!b) return;
-  navigator.clipboard.writeText(b.parentElement.querySelector("code").textContent).then(() => toast(tl("已复制")));
+  navigator.clipboard.writeText(b.parentElement.querySelector("code").textContent).then(() => toast(tl("已复制"))).catch(() => toast(tl("复制失败")));
 });
 
 $("#exportBtn").addEventListener("click", async () => {
@@ -683,10 +696,14 @@ $("#saveBtn").addEventListener("click", saveAndTest);
 
 $("#clearKey").addEventListener("click", async () => {
   $("#apiKey").value = "";
+  if ($("#fallbackApiKey")) $("#fallbackApiKey").value = "";
   currentKeys = {};
-  await chrome.storage.local.set({ butea_settings: Object.assign(readForm(), { apiKey: "", keys: {} }) });
+  await chrome.storage.local.set({
+    butea_settings: Object.assign(readForm(), { apiKey: "", fallbackApiKey: "", keys: {} }),
+  });
   $("#testStatus").textContent = "";
   $("#testStatus").className = "status";
+  if ($("#fallbackStatus")) { $("#fallbackStatus").textContent = ""; $("#fallbackStatus").className = "status"; }
   renderUI();
   toast(tl("已清除本机保存的 Key"));
 });

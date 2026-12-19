@@ -1,6 +1,6 @@
 # Transleaf Privacy Policy
 
-Last updated: 15 December 2026
+Last updated: 19 December 2026
 
 Transleaf is a browser extension that translates web pages, selected text and PDF files using either Chrome's built-in on-device translation or a translation service that you choose and connect yourself. Butea Studio, the publisher, runs no server for Transleaf and receives none of your data.
 
@@ -20,7 +20,7 @@ With a connected service, text is sent only when you start a translation, or on 
 
 With Chrome's built-in translation, which is the default where the browser supports it, translation runs on your computer and the text is not sent anywhere. The language packs it needs are downloaded by Chrome from Google; Transleaf only tells Chrome which languages are needed.
 
-With any other engine, text goes only to the service you configure. Depending on your choice this is Alibaba Cloud (Qwen-MT), DeepL, OpenRouter (Hy-MT), OpenAI, DeepSeek, Google (Gemini), Anthropic, or a server address you enter yourself, such as a model running on your own computer. Each service handles the text under its own terms and privacy policy. If you use a local model, the text does not leave your computer or network.
+With any other engine, text goes only to the service you configure. Depending on your choice this is Alibaba Cloud (Qwen-MT), DeepL, OpenAI, DeepSeek, Google (Gemini), Anthropic, or a server address you enter yourself, such as a model running on your own computer. Each service handles the text under its own terms and privacy policy. If you use a local model, the text does not leave your computer or network.
 
 ## What Transleaf does not do
 
@@ -49,7 +49,7 @@ Changes to this policy are published in this file. For questions, open an issue 
 
 # Transleaf 隐私政策
 
-最后更新：2026 年 12 月 15 日
+最后更新：2026 年 12 月 19 日
 
 Transleaf 是一个浏览器扩展，使用 Chrome 内置的本机翻译，或你自己选择并连接的翻译服务，来翻译网页、选中的文字和 PDF 文件。发布方 Butea Studio 没有为 Transleaf 运行任何服务器，也不会收到你的任何数据。
 
@@ -69,7 +69,7 @@ Transleaf 是一个浏览器扩展，使用 Chrome 内置的本机翻译，或�
 
 使用 Chrome 内置翻译时（浏览器支持的情况下它是默认引擎），翻译在你的电脑上完成，文字不会发往任何地方。它需要的语言包由 Chrome 从 Google 下载；Transleaf 只是告诉 Chrome 需要哪些语言。
 
-使用其他引擎时，文字只发给你配置的服务。按你的选择，可能是阿里云（Qwen-MT）、DeepL、OpenRouter（Hy-MT）、OpenAI、DeepSeek、Google（Gemini）、Anthropic，或你自己填写的服务地址（例如运行在你电脑上的模型）。各服务按其自己的条款和隐私政策处理这些文字。使用本地模型时，文字不会离开你的电脑或网络。
+使用其他引擎时，文字只发给你配置的服务。按你的选择，可能是阿里云（Qwen-MT）、DeepL、OpenAI、DeepSeek、Google（Gemini）、Anthropic，或你自己填写的服务地址（例如运行在你电脑上的模型）。各服务按其自己的条款和隐私政策处理这些文字。使用本地模型时，文字不会离开你的电脑或网络。
 
 ## Transleaf 不做的事
 
