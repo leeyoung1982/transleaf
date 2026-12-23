@@ -14,6 +14,7 @@ const DEFAULTS = {
 
 let currentSiteAuto = {};
 let currentKeys = {};
+let currentEndpoints = {};
 
 const PRESETS = {
   "qwen-mt": { model: "qwen-mt-flash", url: "https://dashscope.aliyuncs.com/compatible-mode/v1" },
@@ -42,6 +43,15 @@ const pathOf = (p) => p === "chrome-builtin" ? "builtin"
 const needsKey = (p) => !tlKeyless(p);
 // 通义千问三个平台共用一把 Key（测试时会自动认平台），其余服务各记各的
 const keySlot = (p) => isQwenId(p) ? "qwen-mt" : p;
+// 本地模型的两种模式共用同一套地址与模型，其余服务按 provider 分槽记
+const endpointSlot = (p) => isLocal(p) ? "local" : p;
+function saveEndpoint(provider, baseUrl, model) {
+  if (!provider || provider === "chrome-builtin") return;
+  const slot = endpointSlot(provider);
+  const entry = { baseUrl: fixBaseUrl(baseUrl), model: String(model || "").trim() };
+  if (isLocal(provider)) entry.provider = provider;
+  currentEndpoints[slot] = entry;
+}
 const hasBuiltin = () => typeof Translator !== "undefined";
 
 function deeplBase(s) {
@@ -261,13 +271,17 @@ function fixBaseUrl(url) {
 
 function readForm() {
   const provider = $("#provider").value;
+  const model = $("#model").value.trim();
+  const baseUrl = fixBaseUrl($("#baseUrl").value);
   if (needsKey(provider)) currentKeys[keySlot(provider)] = $("#apiKey").value.trim();
+  saveEndpoint(provider, baseUrl, model);
   return {
     provider,
     apiKey: needsKey(provider) ? $("#apiKey").value.trim() : "",
     keys: currentKeys,
-    model: $("#model").value.trim(),
-    baseUrl: fixBaseUrl($("#baseUrl").value),
+    endpoints: currentEndpoints,
+    model,
+    baseUrl,
     targetLang: $("#targetLang").value,
     uiLang: $("#uiLang").value,
     mode: $("#mode").value,
@@ -308,6 +322,7 @@ async function probeLocal(showHelp) {
   if (!isLocal($("#provider").value)) { el.textContent = ""; return; }
   const base = $("#baseUrl").value.trim().replace(/\/+$/, "");
   if (!base) { el.textContent = ""; return; }
+  const stale = () => !isLocal($("#provider").value) || $("#baseUrl").value.trim().replace(/\/+$/, "") !== base;
   el.className = "status";
   el.textContent = tl("检测中…");
   localModels = [];
@@ -316,8 +331,10 @@ async function probeLocal(showHelp) {
   let problem = "";
   try {
     const r = await fetch((/\/v1$/.test(base) ? base : base + "/v1") + "/models", { signal: ctl.signal, cache: "no-store" });
+    if (stale()) return;
     if (r.ok) {
       const j = await r.json().catch(() => null);
+      if (stale()) return;
       localModels = ((j && j.data) || []).map((m) => m.id).filter(Boolean);
       if (localModels.length && !localModels.includes($("#model").value)) {
         $("#model").value = localModels.find((m) => /hy-mt|translategemma/i.test(m)) || localModels[0];
@@ -329,10 +346,12 @@ async function probeLocal(showHelp) {
       problem = r.status === 403 ? tl("本地服务拒绝了扩展的请求（403）") : tl("本地服务有响应但出错（{0}）", r.status);
     }
   } catch (e) {
+    if (stale()) return;
     problem = e.name === "AbortError" ? tl("超过 4 秒没有响应") : tl("连不上本地服务");
   } finally {
     clearTimeout(timer);
   }
+  if (stale()) return;
   if (problem) { el.textContent = problem; el.classList.add("err"); }
   if (showHelp) $("#localHelp").hidden = !problem;
   renderUI();
@@ -359,9 +378,17 @@ function renderLastError(err) {
 }
 
 function applyForm(s) {
-  $("#provider").value = s.provider || "qwen-mt";
+  const prov = s.provider || "qwen-mt";
+  $("#provider").value = prov;
   currentKeys = s.keys && typeof s.keys === "object" ? Object.assign({}, s.keys) : {};
-  if (s.apiKey && needsKey(s.provider)) currentKeys[keySlot(s.provider)] = s.apiKey;
+  if (s.apiKey && needsKey(prov)) currentKeys[keySlot(prov)] = s.apiKey;
+  currentEndpoints = {};
+  if (s.endpoints && typeof s.endpoints === "object") {
+    for (const [k, v] of Object.entries(s.endpoints)) {
+      if (v && typeof v === "object") currentEndpoints[k] = Object.assign({}, v);
+    }
+  }
+  saveEndpoint(prov, s.baseUrl || "", s.model || "");
   $("#apiKey").value = s.apiKey || "";
   $("#packTgt").value = s.targetLang || tlDefaultTarget();
   const other = tlDefaultTarget() === "English" ? "Español" : tlDefaultTarget();
@@ -510,9 +537,14 @@ function setProvider(provider) {
   const preset = PRESETS[provider];
   const cur = $("#provider").value;
   if (needsKey(cur)) currentKeys[keySlot(cur)] = $("#apiKey").value.trim();
+  saveEndpoint(cur, $("#baseUrl").value, $("#model").value);
   $("#apiKey").value = needsKey(provider) ? (currentKeys[keySlot(provider)] || "") : "";
   $("#provider").value = provider;
-  if (preset) {
+  const saved = provider !== "chrome-builtin" ? currentEndpoints[endpointSlot(provider)] : null;
+  if (saved) {
+    $("#model").value = saved.model != null ? saved.model : (preset ? preset.model : "");
+    $("#baseUrl").value = saved.baseUrl != null ? saved.baseUrl : (preset ? preset.url : "");
+  } else if (preset) {
     $("#model").value = preset.model;
     $("#baseUrl").value = preset.url;
   }
@@ -551,7 +583,9 @@ document.querySelectorAll("#pathCards [data-path]").forEach((card) => {
     if (pathOf(cur) === path) return;
     if (pathOf(cur) === "llm") lastLlm = cur;
     if (pathOf(cur) === "mt") lastMt = cur;
-    setProvider({ builtin: "chrome-builtin", mt: lastMt, local: "local-hy" }[path] || lastLlm);
+    const localProv = (currentEndpoints.local && isLocal(currentEndpoints.local.provider))
+      ? currentEndpoints.local.provider : "local-hy";
+    setProvider({ builtin: "chrome-builtin", mt: lastMt, local: localProv }[path] || lastLlm);
     try { await persist(true); } catch (_) {}
     if (path === "local") probeLocal(false);
   });

@@ -139,6 +139,27 @@ await click('#pathCards [data-path="builtin"]'); await wait(700);
 st = await stored();
 check('切回内置：主 Key 置空但各家 Key 保留', st.provider === 'chrome-builtin' && st.apiKey === '' && st.keys.deepl === 'deepl-key:fx');
 
+await click('#pathCards [data-path="local"]'); await wait(300);
+check('切回本地：保留上次的地址和模型类型', await q('#provider', 'value') === 'ollama' && await q('#baseUrl', 'value') === 'http://localhost:1234/v1', await q('#provider', 'value') + ' @ ' + await q('#baseUrl', 'value'));
+
+await type('#localUrl', 'http://127.0.0.1:8081/v1');
+await ev(`(() => { const m = document.querySelector('#model'); m.value = 'hy-mt3-30b-a3b'; m.dispatchEvent(new Event('change', {bubbles:true})); })()`);
+await click('#localKind [data-provider="local-hy"]'); await wait(200);
+await click('#pathCards [data-path="mt"]'); await wait(200);
+await click('#mtCards [data-provider="qwen-mt-cn"]'); await wait(700);
+const savedAfterSwitch = await stored();
+await open('options.html', savedAfterSwitch, TRANSLATOR);
+await click('#pathCards [data-path="local"]'); await wait(300);
+check('重载后切回本地：地址、模型、类型都不漂移',
+  await q('#provider', 'value') === 'local-hy' && await q('#baseUrl', 'value') === 'http://127.0.0.1:8081/v1' && await q('#model', 'value') === 'hy-mt3-30b-a3b' && await q('#localUrl', 'value') === 'http://127.0.0.1:8081/v1',
+  await q('#provider', 'value') + ' / ' + await q('#baseUrl', 'value') + ' / ' + await q('#model', 'value'));
+
+await click('#pathCards [data-path="mt"]'); await wait(150);
+await click('#mtCards [data-provider="mt-custom"]'); await wait(150);
+check('重载后切回其他翻译模型：保留自定义地址和模型名',
+  await q('#epUrl', 'value') === 'https://openrouter.ai/api/v1' && await q('#epModel', 'value') === 'tencent/hy-mt2-7b',
+  await q('#epUrl', 'value') + ' / ' + await q('#epModel', 'value'));
+
 /* ---------- 设置页：浏览器不支持内置翻译 ---------- */
 await open('options.html', BUILTIN, 'window.Translator = undefined;');
 check('不支持的浏览器：说明原因，不显示下载区', await q('#builtinMissing', 'hidden') === false && await q('#builtinPack', 'hidden') === true);
