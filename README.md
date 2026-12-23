@@ -1,5 +1,7 @@
 # Transleaf™
 
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/abiajincbcgegmhoegdchjcbloigfbgd?label=Chrome%20Web%20Store&logo=googlechrome&logoColor=white&style=for-the-badge)](https://chromewebstore.google.com/detail/abiajincbcgegmhoegdchjcbloigfbgd)
+
 AI translation for Chrome that works out of the box, with your own model when you want better quality: bilingual web pages, selection translation, X posts, and a bilingual PDF reader with OCR.
 
 装上就能用的 AI 翻译扩展，也可以接入自己的模型获得更好的译文：网页双语对照、划词翻译、X 推文、PDF 双语阅读与扫描件 OCR。
@@ -11,6 +13,12 @@ AI translation for Chrome that works out of the box, with your own model when yo
 - 也可以接入自己的模型：专用翻译模型、通用大模型、本地模型。Key 只保存在本机，请求由扩展直接发给你选择的服务商。
 
 ## Install / 安装
+
+### Chrome Web Store（推荐 / Recommended）
+
+- [Install from Chrome Web Store / 从 Chrome 应用商店安装](https://chromewebstore.google.com/detail/abiajincbcgegmhoegdchjcbloigfbgd)（支持桌面版 Chrome、Edge、Arc、Brave 等 Chromium 浏览器，自动更新 / Works on desktop Chrome, Edge, Arc, Brave, and other Chromium browsers with automatic updates）
+
+### Load unpacked（手动加载 / Manual install）
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose the `extension/` folder.
